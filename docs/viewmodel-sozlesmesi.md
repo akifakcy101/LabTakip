@@ -1,6 +1,6 @@
 # ViewModel Sözleşmesi (Masaüstü)
 
-> **Durum: TASLAK.** Akif hazırladı, Yavuz Selim'in onayını bekliyor.
+> **Durum: TASLAK.** Akif hazırladı; açık sorular karara bağlandı (en alttaki tablo). Yavuz Selim'in onayını bekliyor.
 > Kesinleşince ekranlar (Akif) ve ViewModel'ler (Yavuz Selim) bu isimlere göre yazılır.
 > Bir isim değişecekse önce bu dosya güncellenir, sonra kod.
 
@@ -8,7 +8,7 @@
 
 - **Kütüphane:** CommunityToolkit.Mvvm. Özellikler `[ObservableProperty]`, komutlar `[RelayCommand]` ile yazılır.
 - **Komut adları** toolkit'in ürettiği adlardır: `Ara()` → `AraCommand`, `KaydetAsync()` → `KaydetCommand`.
-- **Eşleşme:** `XxxViewModel` ↔ `XxxView` (sayfa, `UserControl`) veya `XxxPenceresi` (ayrı pencere, `Window`).
+- **Eşleşme:** `XxxViewModel` ↔ `XxxView` (sayfa, `UserControl`). Formlar da `UserControl`'dır (panel).
 - **Listeler** `ObservableCollection<T>` türündedir.
 - **Kodda Türkçe karakter yok.** Kullanıcıya görünen metinlerde var.
 - **Enum'lar** veri modelindeki isimlerle birebir aynıdır (`EkipmanDurum.Arizali`). Ekranda "Arızalı" gibi gösterilmesi Akif'in converter'ının işidir.
