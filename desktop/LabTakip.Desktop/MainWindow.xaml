@@ -1,12 +1,100 @@
-﻿<Window x:Class="LabTakip.Desktop.MainWindow"
+<Window x:Class="LabTakip.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:LabTakip.Desktop"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="LabTakip"
+        Height="720" Width="1200"
+        MinHeight="600" MinWidth="960"
+        WindowStartupLocation="CenterScreen"
+        Style="{StaticResource PencereStili}">
 
+    <!-- Bu pencerenin DataContext'i MainViewModel olacak (Yavuz Selim).
+         Ozellik ve komut isimleri: docs/viewmodel-sozlesmesi.md, bolum 2 -->
+
+    <Window.Resources>
+        <!-- SAYFA SABLONLARI
+             AktifSayfa hangi ViewModel ise sagda o View gosterilir.
+             ViewModel siniflari eklenince yorumdan cikarilacak:
+
+        <DataTemplate DataType="{x:Type vm:EkipmanListesiViewModel}">
+            <views:EkipmanListesiView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:RezervasyonTakvimiViewModel}">
+            <views:RezervasyonTakvimiView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ArizaListesiViewModel}">
+            <views:ArizaListesiView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:BakimListesiViewModel}">
+            <views:BakimListesiView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:RaporViewModel}">
+            <views:RaporView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:KullaniciYonetimiViewModel}">
+            <views:KullaniciYonetimiView/>
+        </DataTemplate>
+
+             Bunun icin Window etiketine su iki satir da eklenecek:
+             xmlns:vm="clr-namespace:LabTakip.Desktop.ViewModels"
+             xmlns:views="clr-namespace:LabTakip.Desktop.Views"
+        -->
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="230"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ===================== SOL MENU ===================== -->
+        <Border Grid.Column="0" Background="{StaticResource LacivertFirca}">
+            <DockPanel LastChildFill="False">
+
+                <!-- Uygulama adi -->
+                <StackPanel DockPanel.Dock="Top" Margin="24,28,24,28">
+                    <TextBlock Text="LabTakip" FontSize="24" FontWeight="Bold" Foreground="White"/>
+                    <TextBlock Text="Laboratuvar Takip Sistemi" FontSize="12" Margin="0,2,0,0"
+                               Foreground="{StaticResource MenuSolukYaziFirca}"/>
+                </StackPanel>
+
+                <!-- Sayfalar -->
+                <StackPanel DockPanel.Dock="Top">
+                    <RadioButton Content="Ekipmanlar" Style="{StaticResource MenuDugmesi}" IsChecked="True"
+                                 Command="{Binding SayfaAcCommand}" CommandParameter="Ekipmanlar"/>
+                    <RadioButton Content="Rezervasyonlar" Style="{StaticResource MenuDugmesi}"
+                                 Command="{Binding SayfaAcCommand}" CommandParameter="Rezervasyonlar"/>
+                    <RadioButton Content="Arızalar" Style="{StaticResource MenuDugmesi}"
+                                 Command="{Binding SayfaAcCommand}" CommandParameter="Arizalar"/>
+                    <RadioButton Content="Bakımlar" Style="{StaticResource MenuDugmesi}"
+                                 Command="{Binding SayfaAcCommand}" CommandParameter="Bakimlar"/>
+                    <RadioButton Content="Raporlar" Style="{StaticResource MenuDugmesi}"
+                                 Command="{Binding SayfaAcCommand}" CommandParameter="Raporlar"/>
+                    <RadioButton Content="Kullanıcılar" Style="{StaticResource MenuDugmesi}"
+                                 Command="{Binding SayfaAcCommand}" CommandParameter="Kullanicilar"
+                                 Visibility="{Binding KullanicilarGorunur, Converter={StaticResource BoolToVisibility}}"/>
+                </StackPanel>
+
+                <!-- Giris yapan kisi ve cikis -->
+                <Border DockPanel.Dock="Bottom" Padding="24,16,24,24"
+                        BorderBrush="{StaticResource MenuUzerindeFirca}" BorderThickness="0,1,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding KullaniciAdSoyad, FallbackValue='Ad Soyad'}"
+                                   Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding KullaniciRolu, FallbackValue='Rol'}"
+                                   Foreground="{StaticResource MenuSolukYaziFirca}" FontSize="12" Margin="0,2,0,12"/>
+                        <Button Content="Çıkış Yap" Style="{StaticResource MenuAltDugmesi}"
+                                Command="{Binding CikisCommand}"/>
+                    </StackPanel>
+                </Border>
+            </DockPanel>
+        </Border>
+
+        <!-- ===================== SAG ICERIK ===================== -->
+        <!-- Secili sayfa burada gosterilir -->
+        <ContentControl Grid.Column="1" Margin="32,28,32,24" Content="{Binding AktifSayfa}"/>
     </Grid>
 </Window>
