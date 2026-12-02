@@ -1,3 +1,9 @@
 <Solution>
+  <Folder Name="/server/">
+    <Project Path="server/LabTakip.Api/LabTakip.Api.csproj" />
+  </Folder>
+  <Folder Name="/shared/">
+    <Project Path="shared/LabTakip.Shared/LabTakip.Shared.csproj" />
+  </Folder>
   <Project Path="desktop/LabTakip.Desktop/LabTakip.Desktop.csproj" />
 </Solution>
