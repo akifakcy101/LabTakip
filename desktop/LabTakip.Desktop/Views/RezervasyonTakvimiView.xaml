@@ -1,12 +1,247 @@
 <UserControl x:Class="LabTakip.Desktop.Views.RezervasyonTakvimiView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:scm="clr-namespace:System.ComponentModel;assembly=WindowsBase"
+             mc:Ignorable="d"
+             d:DesignWidth="940" d:DesignHeight="660">
 
-    <!-- GECICI EKRAN: bu sayfa henuz tasarlanmadi.
-         Gercek tasarim yapilinca bu dosyanin icerigi degisecek. -->
+    <!-- DataContext: RezervasyonTakvimiViewModel (sozlesme bolum 8).
+         Gunluk gorunum: secili gunun rezervasyonlari ekipmana gore gruplanir. -->
 
-    <StackPanel>
-        <TextBlock Text="Rezervasyonlar" Style="{StaticResource SayfaBasligi}"/>
-        <TextBlock Text="Bu sayfa hazırlanıyor." Style="{StaticResource SayfaAltBasligi}"/>
-    </StackPanel>
+    <UserControl.Resources>
+        <!-- Rezervasyonlari ekipmana gore grupla, her grubu saate gore sirala -->
+        <CollectionViewSource x:Key="GrupluRezervasyonlar" Source="{Binding Rezervasyonlar}">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="EkipmanAdi"/>
+            </CollectionViewSource.GroupDescriptions>
+            <CollectionViewSource.SortDescriptions>
+                <scm:SortDescription PropertyName="EkipmanAdi"/>
+                <scm:SortDescription PropertyName="Baslangic"/>
+            </CollectionViewSource.SortDescriptions>
+        </CollectionViewSource>
+
+        <!-- Renkli nokta + Turkce durum yazisi -->
+        <DataTemplate x:Key="DurumEtiketi">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"
+                         Fill="{Binding Converter={StaticResource DurumRenk}}"/>
+                <TextBlock Text="{Binding Converter={StaticResource EnumAd}}"
+                           Foreground="{Binding Converter={StaticResource DurumRenk}}"
+                           FontWeight="SemiBold"/>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>  <!-- 0 baslik -->
+            <RowDefinition Height="Auto"/>  <!-- 1 gun secimi -->
+            <RowDefinition Height="Auto"/>  <!-- 2 mesajlar -->
+            <RowDefinition Height="Auto"/>  <!-- 3 yukleniyor -->
+            <RowDefinition Height="*"/>     <!-- 4 liste + ayrinti -->
+        </Grid.RowDefinitions>
+
+        <!-- ===================== 0. BASLIK ===================== -->
+        <DockPanel Grid.Row="0">
+            <Button DockPanel.Dock="Right" VerticalAlignment="Top" Content="Yenile"
+                    Style="{StaticResource IkincilDugme}" Command="{Binding YenileCommand}"/>
+            <StackPanel>
+                <TextBlock Text="Rezervasyonlar" Style="{StaticResource SayfaBasligi}"/>
+                <TextBlock Text="Seçilen günün rezervasyonları, ekipmana göre."
+                           Style="{StaticResource SayfaAltBasligi}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- ===================== 1. GUN SECIMI ===================== -->
+        <Border Grid.Row="1" Style="{StaticResource Kart}" Padding="12,10" Margin="0,0,0,12">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="‹ Önceki" Style="{StaticResource IkincilDugme}" MinWidth="80" Margin="0,0,8,0"
+                            Command="{Binding OncekiGunCommand}"/>
+                    <DatePicker Width="140" Margin="0,0,8,0" VerticalContentAlignment="Center"
+                                SelectedDate="{Binding SeciliGun}"/>
+                    <Button Content="Sonraki ›" Style="{StaticResource IkincilDugme}" MinWidth="80" Margin="0,0,8,0"
+                            Command="{Binding SonrakiGunCommand}"/>
+                    <Button Content="Bugün" Style="{StaticResource AnaDugme}" MinWidth="70"
+                            Command="{Binding BugunCommand}"/>
+                </StackPanel>
+
+                <!-- "3 Aralık 2026, Perşembe" (dil tr-TR oldugu icin Turkce yazar) -->
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource LacivertFirca}"
+                               Text="{Binding SeciliGun, StringFormat='{}{0:d MMMM yyyy, dddd}'}"/>
+                    <TextBlock FontSize="12" Foreground="{StaticResource SolukYaziFirca}"
+                               Text="{Binding Rezervasyonlar.Count, StringFormat='{}{0} rezervasyon'}"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ===================== 2. MESAJLAR ===================== -->
+        <StackPanel Grid.Row="2">
+            <Border Style="{StaticResource HataKutusu}"
+                    Visibility="{Binding HataMesaji, Converter={StaticResource Gorunurluk}}">
+                <TextBlock Text="{Binding HataMesaji}" TextWrapping="Wrap"/>
+            </Border>
+            <Border Style="{StaticResource BasariKutusu}"
+                    Visibility="{Binding BilgiMesaji, Converter={StaticResource Gorunurluk}}">
+                <TextBlock Text="{Binding BilgiMesaji}" TextWrapping="Wrap"/>
+            </Border>
+        </StackPanel>
+
+        <!-- ===================== 3. YUKLENIYOR ===================== -->
+        <ProgressBar Grid.Row="3" Style="{StaticResource YukleniyorCubugu}" Margin="0,0,0,4"
+                     Visibility="{Binding Mesgul, Converter={StaticResource Gorunurluk}}"/>
+
+        <!-- ===================== 4. LISTE + AYRINTI ===================== -->
+        <Grid Grid.Row="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="320"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ~~~~~ EKIPMANA GORE GRUPLU LISTE ~~~~~ -->
+            <Grid Grid.Column="0">
+                <DataGrid ItemsSource="{Binding Source={StaticResource GrupluRezervasyonlar}}"
+                          SelectedItem="{Binding SeciliRezervasyon}">
+
+                    <!-- Grup basligi: ekipman adi · laboratuvar · kac rezervasyon -->
+                    <DataGrid.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource ZeminKoyuFirca}" Padding="10,7"
+                                            BorderBrush="{StaticResource KenarlikFirca}" BorderThickness="0,1,0,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource LacivertFirca}"/>
+                                            <TextBlock Text="{Binding Items[0].LaboratuvarAdi, StringFormat='  ·  {0}'}"
+                                                       Foreground="{StaticResource SolukYaziFirca}"/>
+                                            <TextBlock Text="{Binding ItemCount, StringFormat='  ·  {0} rezervasyon'}"
+                                                       Foreground="{StaticResource SolukYaziFirca}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </DataGrid.GroupStyle>
+
+                    <!-- Iptal edilenler soluk -->
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Durum}" Value="IptalEdildi">
+                                    <Setter Property="Foreground" Value="{StaticResource SolukYaziFirca}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Saat" Width="130" SortMemberPath="Baslangic">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock FontWeight="SemiBold" VerticalAlignment="Center">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0:HH:mm} – {1:HH:mm}">
+                                                <Binding Path="Baslangic"/>
+                                                <Binding Path="Bitis"/>
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTextColumn Header="Kullanıcı" Binding="{Binding KullaniciAdSoyad}" Width="*"/>
+
+                        <DataGridTemplateColumn Header="Durum" Width="135" SortMemberPath="Durum">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ContentPresenter Content="{Binding Durum}"
+                                                      ContentTemplate="{StaticResource DurumEtiketi}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock Text="Bu gün için rezervasyon yok." Style="{StaticResource BosListeYazisi}"
+                           Visibility="{Binding Rezervasyonlar.Count, Converter={StaticResource Gorunurluk}, ConverterParameter=Ters}"/>
+            </Grid>
+
+            <!-- ~~~~~ AYRINTI ~~~~~ -->
+            <Border Grid.Column="1" Style="{StaticResource Kart}" Margin="16,0,0,0" Padding="20">
+                <Grid>
+                    <TextBlock Text="Ayrıntıları görmek için listeden bir rezervasyon seçin."
+                               Style="{StaticResource BosListeYazisi}" Margin="0" TextWrapping="Wrap" TextAlignment="Center"
+                               Visibility="{Binding SeciliRezervasyon, Converter={StaticResource Gorunurluk}, ConverterParameter=Ters}"/>
+
+                    <DockPanel Visibility="{Binding SeciliRezervasyon, Converter={StaticResource Gorunurluk}}">
+
+                        <!-- Islem (altta sabit) -->
+                        <StackPanel DockPanel.Dock="Bottom">
+                            <TextBlock Text="İptal edilen rezervasyon geri alınamaz."
+                                       Foreground="{StaticResource SolukYaziFirca}" FontSize="12"
+                                       TextWrapping="Wrap" Margin="0,0,0,8"/>
+                            <Button Content="Rezervasyonu İptal Et" Style="{StaticResource TehlikeDugme}"
+                                    Command="{Binding IptalEtCommand}"
+                                    ToolTip="Yalnızca aktif rezervasyonlar iptal edilebilir."
+                                    ToolTipService.ShowOnDisabled="True"/>
+                        </StackPanel>
+
+                        <!-- Bilgiler -->
+                        <StackPanel>
+                            <ContentPresenter Content="{Binding SeciliRezervasyon.Durum}" HorizontalAlignment="Left"
+                                              ContentTemplate="{StaticResource DurumEtiketi}" Margin="0,0,0,6"/>
+                            <TextBlock Text="{Binding SeciliRezervasyon.EkipmanAdi}" FontSize="18" FontWeight="SemiBold"
+                                       Foreground="{StaticResource LacivertFirca}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding SeciliRezervasyon.LaboratuvarAdi}"
+                                       Foreground="{StaticResource SolukYaziFirca}" Margin="0,2,0,16"/>
+
+                            <!-- Saat araligi buyuk -->
+                            <Border Background="{StaticResource ZeminFirca}" CornerRadius="4" Padding="12,10" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <TextBlock FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource LacivertFirca}">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0:HH:mm} – {1:HH:mm}">
+                                                <Binding Path="SeciliRezervasyon.Baslangic"/>
+                                                <Binding Path="SeciliRezervasyon.Bitis"/>
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                    <TextBlock Foreground="{StaticResource SolukYaziFirca}"
+                                               Text="{Binding SeciliRezervasyon.Baslangic, StringFormat='{}{0:d MMMM yyyy, dddd}'}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition/>
+                                    <RowDefinition/>
+                                </Grid.RowDefinitions>
+                                <Grid.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Margin" Value="0,0,12,6"/>
+                                    </Style>
+                                </Grid.Resources>
+
+                                <TextBlock Grid.Row="0" Text="Kullanıcı" Foreground="{StaticResource SolukYaziFirca}"/>
+                                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SeciliRezervasyon.KullaniciAdSoyad}"
+                                           TextWrapping="Wrap"/>
+
+                                <TextBlock Grid.Row="1" Text="Rezervasyon No" Foreground="{StaticResource SolukYaziFirca}"/>
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SeciliRezervasyon.Id, StringFormat='#{0}'}"/>
+                            </Grid>
+                        </StackPanel>
+                    </DockPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
 </UserControl>
