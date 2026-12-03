@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using LabTakip.Api.Data;
+using LabTakip.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -19,6 +20,9 @@ var baglantiDizesi = builder.Configuration.GetConnectionString("Varsayilan")
 
 builder.Services.AddDbContext<LabTakipDbContext>(options =>
     options.UseNpgsql(baglantiDizesi));
+
+builder.Services.AddScoped<IAuthServisi, AuthServisi>();
+builder.Services.AddScoped<IEkipmanServisi, EkipmanServisi>();
 
 var jwtAnahtar = builder.Configuration["Jwt:Anahtar"]
     ?? "LabTakipGelistirmeIcinGeciciGizliAnahtar_EnAz32Karakter!";

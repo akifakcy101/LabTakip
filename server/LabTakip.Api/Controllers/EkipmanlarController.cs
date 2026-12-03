@@ -1,88 +1,77 @@
+using LabTakip.Api.Services;
 using LabTakip.Shared;
 using LabTakip.Shared.Dtos;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LabTakip.Api.Controllers;
 
 [ApiController]
 [Route("api/ekipmanlar")]
+[Authorize]
 public class EkipmanlarController : ControllerBase
 {
-    [HttpGet]
-    public ActionResult<List<EkipmanDto>> Listele([FromQuery] string? ara, [FromQuery] EkipmanDurum? durum)
+    private readonly IEkipmanServisi _ekipmanServisi;
+
+    public EkipmanlarController(IEkipmanServisi ekipmanServisi)
     {
-        var liste = new List<EkipmanDto>
-        {
-            new() { Id = 1, LaboratuvarId = 1, LaboratuvarAdi = "Elektronik ve Olcum Lab", Ad = "Dijital Osiloskop", Tur = "Osiloskop", SeriNo = "OSC-1001", Durum = EkipmanDurum.Kullanilabilir, Aciklama = "100 MHz 2 kanal" },
-            new() { Id = 2, LaboratuvarId = 1, LaboratuvarAdi = "Elektronik ve Olcum Lab", Ad = "Sinyal Jeneratoru", Tur = "Jenerator", SeriNo = "SIG-2042", Durum = EkipmanDurum.Arizali, Aciklama = "Cikis probu arizali" },
-            new() { Id = 3, LaboratuvarId = 2, LaboratuvarAdi = "Mikroislemciler Lab", Ad = "STM32 Gelistirme Kiti", Tur = "Gelistirme Kiti", SeriNo = "MCU-3015", Durum = EkipmanDurum.Bakimda, Aciklama = "Periyodik kontrol" }
-        };
+        _ekipmanServisi = ekipmanServisi;
+    }
 
-        if (!string.IsNullOrWhiteSpace(ara))
-        {
-            liste = liste.Where(e =>
-                e.Ad.Contains(ara, StringComparison.OrdinalIgnoreCase) ||
-                e.Tur.Contains(ara, StringComparison.OrdinalIgnoreCase) ||
-                e.SeriNo.Contains(ara, StringComparison.OrdinalIgnoreCase)).ToList();
-        }
-
-        if (durum.HasValue)
-        {
-            liste = liste.Where(e => e.Durum == durum.Value).ToList();
-        }
-
-        return Ok(liste);
+    [HttpGet]
+    public async Task<ActionResult<List<EkipmanDto>>> Listele([FromQuery] string? ara, [FromQuery] EkipmanDurum? durum)
+    {
+        return Ok(await _ekipmanServisi.ListeleAsync(ara, durum));
     }
 
     [HttpGet("{id:int}")]
-    public ActionResult<EkipmanDto> Getir(int id)
+    public async Task<ActionResult<EkipmanDto>> Getir(int id)
     {
-        return Ok(new EkipmanDto
-        {
-            Id = id,
-            LaboratuvarId = 1,
-            LaboratuvarAdi = "Elektronik ve Olcum Lab",
-            Ad = "Dijital Osiloskop",
-            Tur = "Osiloskop",
-            SeriNo = $"OSC-{1000 + id}",
-            Durum = EkipmanDurum.Kullanilabilir,
-            Aciklama = "100 MHz 2 kanal"
-        });
+        var ekipman = await _ekipmanServisi.GetirAsync(id);
+        if (ekipman is null)
+            return NotFound(new { mesaj = "Ekipman bulunamadi." });
+
+        return Ok(ekipman);
     }
 
     [HttpPost]
-    public ActionResult<EkipmanDto> Olustur([FromBody] EkipmanOlusturIstegi istek)
+    [Authorize(Roles = "LabSorumlusu,SistemYoneticisi")]
+    public async Task<ActionResult<EkipmanDto>> Olustur([FromBody] EkipmanOlusturIstegi istek)
     {
-        return CreatedAtAction(nameof(Getir), new { id = 10 }, new EkipmanDto
+        if (string.IsNullOrWhiteSpace(istek.Ad) ||
+            string.IsNullOrWhiteSpace(istek.Tur) ||
+            string.IsNullOrWhiteSpace(istek.SeriNo))
         {
-            Id = 10,
-            LaboratuvarId = istek.LaboratuvarId,
-            LaboratuvarAdi = "Elektronik ve Olcum Lab",
-            Ad = istek.Ad,
-            Tur = istek.Tur,
-            SeriNo = istek.SeriNo,
-            Durum = EkipmanDurum.Kullanilabilir,
-            Aciklama = istek.Aciklama
-        });
+            return BadRequest(new { mesaj = "Ad, tur ve seri numarasi zorunludur." });
+        }
+
+        var (ekipman, hata, durumKodu) = await _ekipmanServisi.OlusturAsync(istek);
+        if (ekipman is null)
+            return StatusCode(durumKodu, new { mesaj = hata });
+
+        return CreatedAtAction(nameof(Getir), new { id = ekipman.Id }, ekipman);
     }
 
     [HttpPut("{id:int}")]
-    public ActionResult<EkipmanDto> Guncelle(int id, [FromBody] EkipmanGuncelleIstegi istek)
+    [Authorize(Roles = "LabSorumlusu,SistemYoneticisi")]
+    public async Task<ActionResult<EkipmanDto>> Guncelle(int id, [FromBody] EkipmanGuncelleIstegi istek)
     {
-        return Ok(new EkipmanDto
+        if (string.IsNullOrWhiteSpace(istek.Ad) ||
+            string.IsNullOrWhiteSpace(istek.Tur) ||
+            string.IsNullOrWhiteSpace(istek.SeriNo))
         {
-            Id = id,
-            LaboratuvarId = istek.LaboratuvarId,
-            LaboratuvarAdi = "Elektronik ve Olcum Lab",
-            Ad = istek.Ad,
-            Tur = istek.Tur,
-            SeriNo = istek.SeriNo,
-            Durum = istek.Durum,
-            Aciklama = istek.Aciklama
-        });
+            return BadRequest(new { mesaj = "Ad, tur ve seri numarasi zorunludur." });
+        }
+
+        var (ekipman, hata, durumKodu) = await _ekipmanServisi.GuncelleAsync(id, istek);
+        if (ekipman is null)
+            return StatusCode(durumKodu, new { mesaj = hata });
+
+        return Ok(ekipman);
     }
 
     [HttpPost("ice-aktar")]
+    [Authorize(Roles = "LabSorumlusu,SistemYoneticisi")]
     public ActionResult<IceAktarCevabi> IceAktar(IFormFile? dosya)
     {
         return Ok(new IceAktarCevabi
@@ -94,17 +83,14 @@ public class EkipmanlarController : ControllerBase
     }
 
     [HttpGet("{id:int}/rezervasyonlar")]
-    public ActionResult<List<DoluSaatDto>> DoluSaatler(int id, [FromQuery] DateTime? gun)
+    public async Task<ActionResult<List<DoluSaatDto>>> DoluSaatler(int id, [FromQuery] DateTime? gun)
     {
-        var tarih = (gun ?? DateTime.UtcNow).Date;
-        return Ok(new List<DoluSaatDto>
-        {
-            new() { Baslangic = DateTime.SpecifyKind(tarih.AddHours(10), DateTimeKind.Utc), Bitis = DateTime.SpecifyKind(tarih.AddHours(11), DateTimeKind.Utc), Durum = RezervasyonDurum.Aktif },
-            new() { Baslangic = DateTime.SpecifyKind(tarih.AddHours(14), DateTimeKind.Utc), Bitis = DateTime.SpecifyKind(tarih.AddHours(16), DateTimeKind.Utc), Durum = RezervasyonDurum.TeslimAlindi }
-        });
+        var tarihUtc = (gun ?? DateTime.UtcNow).ToUniversalTime();
+        return Ok(await _ekipmanServisi.DoluSaatlerAsync(id, tarihUtc));
     }
 
     [HttpPost("{id:int}/kullanima-ac")]
+    [Authorize(Roles = "LabSorumlusu,TeknikServis,SistemYoneticisi")]
     public ActionResult<EkipmanDto> KullanimaAc(int id)
     {
         return Ok(new EkipmanDto
@@ -121,12 +107,12 @@ public class EkipmanlarController : ControllerBase
     }
 
     [HttpGet("{id:int}/gecmis")]
-    public ActionResult<List<GecmisKayitDto>> Gecmis(int id)
+    public async Task<ActionResult<List<GecmisKayitDto>>> Gecmis(int id)
     {
-        return Ok(new List<GecmisKayitDto>
-        {
-            new() { Tarih = DateTime.UtcNow.AddDays(-2), Tur = "Bakim", Aciklama = "Kalibrasyon yapildi", Durum = "Tamamlandi" },
-            new() { Tarih = DateTime.UtcNow.AddDays(-5), Tur = "Ariza", Aciklama = "Guc kablosu temassizligi", Durum = "Cozuldu" }
-        });
+        var gecmis = await _ekipmanServisi.GecmisAsync(id);
+        if (gecmis is null)
+            return NotFound(new { mesaj = "Ekipman bulunamadi." });
+
+        return Ok(gecmis);
     }
 }

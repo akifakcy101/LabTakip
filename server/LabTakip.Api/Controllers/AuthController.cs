@@ -1,5 +1,7 @@
-using LabTakip.Shared;
+using System.Security.Claims;
+using LabTakip.Api.Services;
 using LabTakip.Shared.Dtos;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LabTakip.Api.Controllers;
@@ -8,36 +10,39 @@ namespace LabTakip.Api.Controllers;
 [Route("api/auth")]
 public class AuthController : ControllerBase
 {
-    [HttpPost("giris")]
-    public ActionResult<GirisCevabi> Giris([FromBody] GirisIstegi istek)
+    private readonly IAuthServisi _authServisi;
+
+    public AuthController(IAuthServisi authServisi)
     {
-        return Ok(new GirisCevabi
-        {
-            Token = "ornek-jwt-token-faz1",
-            BitisTarihi = DateTime.UtcNow.AddHours(8),
-            Kullanici = new KullaniciDto
-            {
-                Id = 1,
-                AdSoyad = "Emre Sekizsu",
-                OkulNo = "221180001",
-                Eposta = istek.Eposta,
-                Rol = Rol.Ogrenci,
-                Aktif = true
-            }
-        });
+        _authServisi = authServisi;
+    }
+
+    [HttpPost("giris")]
+    [AllowAnonymous]
+    public async Task<ActionResult<GirisCevabi>> Giris([FromBody] GirisIstegi istek)
+    {
+        if (string.IsNullOrWhiteSpace(istek.Eposta) || string.IsNullOrWhiteSpace(istek.Parola))
+            return BadRequest(new { mesaj = "E-posta ve parola zorunludur." });
+
+        var cevap = await _authServisi.GirisYapAsync(istek);
+        if (cevap is null)
+            return Unauthorized(new { mesaj = "E-posta veya parola hatali." });
+
+        return Ok(cevap);
     }
 
     [HttpGet("ben")]
-    public ActionResult<KullaniciDto> Ben()
+    [Authorize]
+    public async Task<ActionResult<KullaniciDto>> Ben()
     {
-        return Ok(new KullaniciDto
-        {
-            Id = 1,
-            AdSoyad = "Emre Sekizsu",
-            OkulNo = "221180001",
-            Eposta = "emre@gazi.edu.tr",
-            Rol = Rol.Ogrenci,
-            Aktif = true
-        });
+        var idStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(idStr, out var kullaniciId))
+            return Unauthorized();
+
+        var kullanici = await _authServisi.KullaniciGetirAsync(kullaniciId);
+        if (kullanici is null)
+            return Unauthorized();
+
+        return Ok(kullanici);
     }
 }
