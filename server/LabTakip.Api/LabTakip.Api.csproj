@@ -16,7 +16,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.*" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="*" />
     <PackageReference Include="FirebaseAdmin" Version="*" />
-    <PackageReference Include="MailKit" Version="*" />
+    <PackageReference Include="MailKit" Version="4.*" />
   </ItemGroup>
 
   <ItemGroup>

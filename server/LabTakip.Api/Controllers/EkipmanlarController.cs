@@ -72,14 +72,13 @@ public class EkipmanlarController : ControllerBase
 
     [HttpPost("ice-aktar")]
     [Authorize(Roles = "LabSorumlusu,SistemYoneticisi")]
-    public ActionResult<IceAktarCevabi> IceAktar(IFormFile? dosya)
+    public async Task<ActionResult<IceAktarCevabi>> IceAktar(IFormFile? dosya)
     {
-        return Ok(new IceAktarCevabi
-        {
-            EklenenSayisi = 5,
-            AtlananSayisi = 0,
-            Mesaj = "5 ekipman ornek olarak ice aktarildi."
-        });
+        var (sonuc, hata, durumKodu) = await _ekipmanServisi.IceAktarAsync(dosya);
+        if (sonuc is null)
+            return StatusCode(durumKodu, new { mesaj = hata });
+
+        return Ok(sonuc);
     }
 
     [HttpGet("{id:int}/rezervasyonlar")]
@@ -91,19 +90,13 @@ public class EkipmanlarController : ControllerBase
 
     [HttpPost("{id:int}/kullanima-ac")]
     [Authorize(Roles = "LabSorumlusu,TeknikServis,SistemYoneticisi")]
-    public ActionResult<EkipmanDto> KullanimaAc(int id)
+    public async Task<ActionResult<EkipmanDto>> KullanimaAc(int id)
     {
-        return Ok(new EkipmanDto
-        {
-            Id = id,
-            LaboratuvarId = 1,
-            LaboratuvarAdi = "Elektronik ve Olcum Lab",
-            Ad = "Dijital Osiloskop",
-            Tur = "Osiloskop",
-            SeriNo = $"OSC-{1000 + id}",
-            Durum = EkipmanDurum.Kullanilabilir,
-            Aciklama = "Onarim tamamlandi, kullanima acildi."
-        });
+        var (ekipman, hata, durumKodu) = await _ekipmanServisi.KullanimaAcAsync(id);
+        if (ekipman is null)
+            return StatusCode(durumKodu, new { mesaj = hata });
+
+        return Ok(ekipman);
     }
 
     [HttpGet("{id:int}/gecmis")]

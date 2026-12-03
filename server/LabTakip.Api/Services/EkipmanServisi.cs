@@ -10,6 +10,8 @@ public interface IEkipmanServisi
     Task<EkipmanDto?> GetirAsync(int id);
     Task<(EkipmanDto? Ekipman, string? Hata, int DurumKodu)> OlusturAsync(EkipmanOlusturIstegi istek);
     Task<(EkipmanDto? Ekipman, string? Hata, int DurumKodu)> GuncelleAsync(int id, EkipmanGuncelleIstegi istek);
+    Task<(EkipmanDto? Ekipman, string? Hata, int DurumKodu)> KullanimaAcAsync(int id);
+    Task<(IceAktarCevabi? Sonuc, string? Hata, int DurumKodu)> IceAktarAsync(IFormFile? dosya);
     Task<List<DoluSaatDto>> DoluSaatlerAsync(int ekipmanId, DateTime gunUtc);
     Task<List<GecmisKayitDto>?> GecmisAsync(int ekipmanId);
 }
@@ -17,10 +19,17 @@ public interface IEkipmanServisi
 public class EkipmanServisi : IEkipmanServisi
 {
     private readonly LabTakipDbContext _db;
+    private readonly IBildirimServisi _bildirimServisi;
+    private readonly ILogger<EkipmanServisi> _logger;
 
-    public EkipmanServisi(LabTakipDbContext db)
+    public EkipmanServisi(
+        LabTakipDbContext db,
+        IBildirimServisi bildirimServisi,
+        ILogger<EkipmanServisi> logger)
     {
         _db = db;
+        _bildirimServisi = bildirimServisi;
+        _logger = logger;
     }
 
     public async Task<List<EkipmanDto>> ListeleAsync(string? ara, LabTakip.Shared.EkipmanDurum? durum)
@@ -112,6 +121,153 @@ public class EkipmanServisi : IEkipmanServisi
         ekipman.Laboratuvar = lab;
 
         return (EkipmanDtoDonustur(ekipman), null, 200);
+    }
+
+    public async Task<(EkipmanDto? Ekipman, string? Hata, int DurumKodu)> KullanimaAcAsync(int id)
+    {
+        var ekipman = await _db.Ekipmanlar
+            .Include(e => e.Laboratuvar)
+            .FirstOrDefaultAsync(e => e.Id == id);
+
+        if (ekipman is null)
+            return (null, "Ekipman bulunamadi.", 404);
+
+        var simdi = DateTime.UtcNow;
+        var ilgililerIds = new List<int>();
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            ekipman.Durum = Data.EkipmanDurum.Kullanilabilir;
+
+            var acikArizalar = await _db.ArizaKayitlari
+                .Where(a => a.EkipmanId == id && a.Durum != Data.ArizaDurum.Cozuldu)
+                .ToListAsync();
+
+            foreach (var ariza in acikArizalar)
+            {
+                ariza.Durum = Data.ArizaDurum.Cozuldu;
+                ilgililerIds.Add(ariza.BildirenId);
+            }
+
+            var devamEdenBakimlar = await _db.BakimKayitlari
+                .Where(b => b.EkipmanId == id && b.Durum != Data.BakimDurum.Tamamlandi)
+                .ToListAsync();
+
+            foreach (var bakim in devamEdenBakimlar)
+            {
+                bakim.Durum = Data.BakimDurum.Tamamlandi;
+            }
+
+            foreach (var kId in ilgililerIds.Distinct())
+            {
+                _db.Bildirimler.Add(new Bildirim
+                {
+                    KullaniciId = kId,
+                    Baslik = "Cihaz Kullanima Acildi",
+                    Icerik = "Bildirdiginiz bir cihazin onarimi tamamlandi ve yeniden kullanima acildi.",
+                    Okundu = false,
+                    Tarih = simdi
+                });
+            }
+
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            _logger.LogError(ex, "Ekipman kullanima acilirken hata olustu (Id: {EkipmanId})", id);
+            throw;
+        }
+
+        if (ilgililerIds.Count > 0)
+        {
+            try
+            {
+                await _bildirimServisi.GonderAsync(
+                    ilgililerIds,
+                    "Cihaz Kullanima Acildi",
+                    "Bildirdiginiz bir cihazin onarimi tamamlandi ve yeniden kullanima acildi.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Kullanima acma bildirimi gonderilemedi (Id: {EkipmanId})", id);
+            }
+        }
+
+        return (EkipmanDtoDonustur(ekipman), null, 200);
+    }
+
+    public async Task<(IceAktarCevabi? Sonuc, string? Hata, int DurumKodu)> IceAktarAsync(IFormFile? dosya)
+    {
+        if (dosya is null || dosya.Length == 0)
+            return (null, "Lutfen gecerli bir dosya secin.", 400);
+
+        var mevcutSeriNolar = await _db.Ekipmanlar
+            .AsNoTracking()
+            .Select(e => e.SeriNo)
+            .ToHashSetAsync(StringComparer.OrdinalIgnoreCase);
+
+        var labIds = await _db.Laboratuvarlar
+            .AsNoTracking()
+            .Select(l => l.Id)
+            .ToHashSetAsync();
+
+        var eklenen = 0;
+        var atlanan = 0;
+
+        using var reader = new StreamReader(dosya.OpenReadStream());
+        var ilkSatir = true;
+        while (await reader.ReadLineAsync() is { } satir)
+        {
+            if (string.IsNullOrWhiteSpace(satir))
+                continue;
+
+            if (ilkSatir)
+            {
+                ilkSatir = false;
+                if (satir.Contains("SeriNo", StringComparison.OrdinalIgnoreCase) ||
+                    satir.Contains("Ad", StringComparison.OrdinalIgnoreCase))
+                    continue;
+            }
+
+            var parcalar = satir.Split([';', ','], StringSplitOptions.TrimEntries);
+            if (parcalar.Length < 4 ||
+                !int.TryParse(parcalar[0], out var labId) ||
+                !labIds.Contains(labId) ||
+                string.IsNullOrWhiteSpace(parcalar[1]) ||
+                string.IsNullOrWhiteSpace(parcalar[2]) ||
+                string.IsNullOrWhiteSpace(parcalar[3]) ||
+                mevcutSeriNolar.Contains(parcalar[3]))
+            {
+                atlanan++;
+                continue;
+            }
+
+            var yeni = new Ekipman
+            {
+                LaboratuvarId = labId,
+                Ad = parcalar[1],
+                Tur = parcalar[2],
+                SeriNo = parcalar[3],
+                Durum = Data.EkipmanDurum.Kullanilabilir,
+                Aciklama = parcalar.Length > 4 && !string.IsNullOrWhiteSpace(parcalar[4]) ? parcalar[4] : null
+            };
+
+            _db.Ekipmanlar.Add(yeni);
+            mevcutSeriNolar.Add(parcalar[3]);
+            eklenen++;
+        }
+
+        await _db.SaveChangesAsync();
+
+        return (new IceAktarCevabi
+        {
+            EklenenSayisi = eklenen,
+            AtlananSayisi = atlanan,
+            Mesaj = $"{eklenen} ekipman eklendi, {atlanan} satir atlandi."
+        }, null, 200);
     }
 
     public async Task<List<DoluSaatDto>> DoluSaatlerAsync(int ekipmanId, DateTime gunUtc)

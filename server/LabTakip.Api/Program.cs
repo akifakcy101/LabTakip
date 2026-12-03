@@ -23,6 +23,10 @@ builder.Services.AddDbContext<LabTakipDbContext>(options =>
 
 builder.Services.AddScoped<IAuthServisi, AuthServisi>();
 builder.Services.AddScoped<IEkipmanServisi, EkipmanServisi>();
+builder.Services.AddScoped<IBildirimServisi, BildirimServisi>();
+builder.Services.AddScoped<IRezervasyonServisi, RezervasyonServisi>();
+builder.Services.AddScoped<IArizaServisi, ArizaServisi>();
+builder.Services.AddScoped<IBakimServisi, BakimServisi>();
 
 var jwtAnahtar = builder.Configuration["Jwt:Anahtar"]
     ?? "LabTakipGelistirmeIcinGeciciGizliAnahtar_EnAz32Karakter!";

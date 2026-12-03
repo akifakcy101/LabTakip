@@ -1,46 +1,39 @@
-using LabTakip.Shared;
+using LabTakip.Api.Services;
 using LabTakip.Shared.Dtos;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LabTakip.Api.Controllers;
 
 [ApiController]
 [Route("api/bakimlar")]
+[Authorize(Roles = "LabSorumlusu,TeknikServis,SistemYoneticisi")]
 public class BakimlarController : ControllerBase
 {
-    [HttpPost]
-    public ActionResult<BakimDto> Planla([FromBody] BakimOlusturIstegi istek)
+    private readonly IBakimServisi _bakimServisi;
+
+    public BakimlarController(IBakimServisi bakimServisi)
     {
-        return Created(string.Empty, new BakimDto
-        {
-            Id = 3,
-            EkipmanId = istek.EkipmanId,
-            EkipmanAdi = "Sinyal Jeneratoru",
-            EkipmanDurum = EkipmanDurum.Bakimda,
-            ArizaKaydiId = istek.ArizaKaydiId,
-            YapanId = istek.YapanId,
-            YapanAdSoyad = "Yavuz Selim Kibiroglu",
-            PlanlananTarih = istek.PlanlananTarih,
-            Durum = BakimDurum.Planlandi,
-            Not = istek.Not
-        });
+        _bakimServisi = bakimServisi;
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<BakimDto>> Planla([FromBody] BakimOlusturIstegi istek)
+    {
+        var (bakim, hata, durumKodu) = await _bakimServisi.PlanlaAsync(istek);
+        if (bakim is null)
+            return StatusCode(durumKodu, new { mesaj = hata });
+
+        return Created(string.Empty, bakim);
     }
 
     [HttpPut("{id:int}")]
-    public ActionResult<BakimDto> Guncelle(int id, [FromBody] BakimGuncelleIstegi istek)
+    public async Task<ActionResult<BakimDto>> Guncelle(int id, [FromBody] BakimGuncelleIstegi istek)
     {
-        return Ok(new BakimDto
-        {
-            Id = id,
-            EkipmanId = 2,
-            EkipmanAdi = "Sinyal Jeneratoru",
-            EkipmanDurum = EkipmanDurum.Bakimda,
-            ArizaKaydiId = 1,
-            YapanId = 3,
-            YapanAdSoyad = "Yavuz Selim Kibiroglu",
-            PlanlananTarih = DateTime.UtcNow.AddDays(1),
-            Durum = istek.Durum,
-            Not = istek.Not
-        });
+        var (bakim, hata, durumKodu) = await _bakimServisi.GuncelleAsync(id, istek);
+        if (bakim is null)
+            return StatusCode(durumKodu, new { mesaj = hata });
+
+        return Ok(bakim);
     }
 }

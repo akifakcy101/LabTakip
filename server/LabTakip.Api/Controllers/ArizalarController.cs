@@ -1,74 +1,52 @@
+using System.Security.Claims;
+using LabTakip.Api.Services;
 using LabTakip.Shared;
 using LabTakip.Shared.Dtos;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LabTakip.Api.Controllers;
 
 [ApiController]
 [Route("api/arizalar")]
+[Authorize]
 public class ArizalarController : ControllerBase
 {
-    [HttpPost]
-    public ActionResult<ArizaDto> Bildir([FromBody] ArizaOlusturIstegi istek)
+    private readonly IArizaServisi _arizaServisi;
+
+    public ArizalarController(IArizaServisi arizaServisi)
     {
-        return CreatedAtAction(nameof(Listele), new ArizaDto
-        {
-            Id = 5,
-            EkipmanId = istek.EkipmanId,
-            EkipmanAdi = "Sinyal Jeneratoru",
-            LaboratuvarAdi = "Elektronik ve Olcum Lab",
-            BildirenId = 1,
-            BildirenAdSoyad = "Emre Sekizsu",
-            Aciklama = istek.Aciklama,
-            Oncelik = istek.Oncelik,
-            Durum = ArizaDurum.Acik,
-            BildirimTarihi = DateTime.UtcNow
-        });
+        _arizaServisi = arizaServisi;
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<ArizaDto>> Bildir([FromBody] ArizaOlusturIstegi istek)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var kullaniciId))
+            return Unauthorized();
+
+        var (ariza, hata, durumKodu) = await _arizaServisi.BildirAsync(kullaniciId, istek);
+        if (ariza is null)
+            return StatusCode(durumKodu, new { mesaj = hata });
+
+        return CreatedAtAction(nameof(Listele), ariza);
     }
 
     [HttpGet]
-    public ActionResult<List<ArizaDto>> Listele([FromQuery] ArizaDurum? durum)
+    [Authorize(Roles = "LabSorumlusu,TeknikServis,SistemYoneticisi")]
+    public async Task<ActionResult<List<ArizaDto>>> Listele([FromQuery] ArizaDurum? durum)
     {
-        var liste = new List<ArizaDto>
-        {
-            new()
-            {
-                Id = 1,
-                EkipmanId = 2,
-                EkipmanAdi = "Sinyal Jeneratoru",
-                LaboratuvarAdi = "Elektronik ve Olcum Lab",
-                BildirenId = 1,
-                BildirenAdSoyad = "Emre Sekizsu",
-                Aciklama = "Cikis probu sinyal vermiyor",
-                Oncelik = ArizaOncelik.Kritik,
-                Durum = ArizaDurum.Acik,
-                BildirimTarihi = DateTime.UtcNow.AddHours(-3)
-            }
-        };
-
-        if (durum.HasValue)
-        {
-            liste = liste.Where(a => a.Durum == durum.Value).ToList();
-        }
-
-        return Ok(liste);
+        return Ok(await _arizaServisi.ListeleAsync(durum));
     }
 
     [HttpPut("{id:int}")]
-    public ActionResult<ArizaDto> Guncelle(int id, [FromBody] ArizaGuncelleIstegi istek)
+    [Authorize(Roles = "LabSorumlusu,TeknikServis,SistemYoneticisi")]
+    public async Task<ActionResult<ArizaDto>> Guncelle(int id, [FromBody] ArizaGuncelleIstegi istek)
     {
-        return Ok(new ArizaDto
-        {
-            Id = id,
-            EkipmanId = 2,
-            EkipmanAdi = "Sinyal Jeneratoru",
-            LaboratuvarAdi = "Elektronik ve Olcum Lab",
-            BildirenId = 1,
-            BildirenAdSoyad = "Emre Sekizsu",
-            Aciklama = "Cikis probu sinyal vermiyor",
-            Oncelik = istek.Oncelik,
-            Durum = istek.Durum,
-            BildirimTarihi = DateTime.UtcNow.AddHours(-3)
-        });
+        var (ariza, hata, durumKodu) = await _arizaServisi.GuncelleAsync(id, istek);
+        if (ariza is null)
+            return StatusCode(durumKodu, new { mesaj = hata });
+
+        return Ok(ariza);
     }
 }
