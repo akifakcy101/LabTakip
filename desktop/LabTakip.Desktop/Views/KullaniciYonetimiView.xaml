@@ -1,12 +1,206 @@
 <UserControl x:Class="LabTakip.Desktop.Views.KullaniciYonetimiView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:LabTakip.Desktop.ViewModels"
+             xmlns:views="clr-namespace:LabTakip.Desktop.Views"
+             mc:Ignorable="d"
+             d:DesignWidth="940" d:DesignHeight="660">
 
-    <!-- GECICI EKRAN: bu sayfa henuz tasarlanmadi.
-         Gercek tasarim yapilinca bu dosyanin icerigi degisecek. -->
+    <!-- DataContext: KullaniciYonetimiViewModel (sozlesme bolum 9).
+         Yalnizca Sistem Yoneticisi gorur. -->
 
-    <StackPanel>
-        <TextBlock Text="Kullanıcılar" Style="{StaticResource SayfaBasligi}"/>
-        <TextBlock Text="Bu sayfa hazırlanıyor." Style="{StaticResource SayfaAltBasligi}"/>
-    </StackPanel>
+    <UserControl.Resources>
+        <DataTemplate DataType="{x:Type vm:KullaniciFormViewModel}">
+            <views:KullaniciFormView/>
+        </DataTemplate>
+
+        <!-- Aktif / Pasif rozeti -->
+        <DataTemplate x:Key="AktiflikRozeti">
+            <Border x:Name="Rozet" CornerRadius="10" Padding="9,1" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    Background="{StaticResource BasariAcikFirca}">
+                <TextBlock x:Name="Yazi" Text="Aktif" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{StaticResource BasariFirca}"/>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding}" Value="False">
+                    <Setter TargetName="Rozet" Property="Background" Value="{StaticResource ZeminKoyuFirca}"/>
+                    <Setter TargetName="Yazi" Property="Text" Value="Pasif"/>
+                    <Setter TargetName="Yazi" Property="Foreground" Value="{StaticResource SolukYaziFirca}"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>  <!-- 0 baslik -->
+            <RowDefinition Height="Auto"/>  <!-- 1 arama -->
+            <RowDefinition Height="Auto"/>  <!-- 2 mesajlar -->
+            <RowDefinition Height="Auto"/>  <!-- 3 yukleniyor -->
+            <RowDefinition Height="*"/>     <!-- 4 liste + ayrinti -->
+        </Grid.RowDefinitions>
+
+        <!-- ===================== 0. BASLIK ===================== -->
+        <DockPanel Grid.Row="0">
+            <Button DockPanel.Dock="Right" VerticalAlignment="Top" Content="+ Yeni Kullanıcı"
+                    Style="{StaticResource AnaDugme}" Command="{Binding YeniEkleCommand}"/>
+            <StackPanel>
+                <TextBlock Text="Kullanıcılar" Style="{StaticResource SayfaBasligi}"/>
+                <TextBlock Text="Sistemi kullanan kişiler, rolleri ve hesap durumları."
+                           Style="{StaticResource SayfaAltBasligi}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- ===================== 1. ARAMA ===================== -->
+        <!-- Yazdikca arar; Delay ile her tusa degil, yazma durunca bir kez istek gider -->
+        <Grid Grid.Row="1" Width="320" HorizontalAlignment="Left" Margin="0,0,0,12">
+            <TextBox Text="{Binding AramaMetni, UpdateSourceTrigger=PropertyChanged, Delay=400}">
+                <TextBox.InputBindings>
+                    <KeyBinding Key="Return" Command="{Binding AraCommand}"/>
+                </TextBox.InputBindings>
+            </TextBox>
+            <TextBlock Text="Ad, e-posta veya okul no ara..." Style="{StaticResource IpucuYazisi}"
+                       Visibility="{Binding AramaMetni, Converter={StaticResource Gorunurluk}, ConverterParameter=Ters}"/>
+        </Grid>
+
+        <!-- ===================== 2. MESAJLAR ===================== -->
+        <StackPanel Grid.Row="2">
+            <Border Style="{StaticResource HataKutusu}"
+                    Visibility="{Binding HataMesaji, Converter={StaticResource Gorunurluk}}">
+                <TextBlock Text="{Binding HataMesaji}" TextWrapping="Wrap"/>
+            </Border>
+            <Border Style="{StaticResource BasariKutusu}"
+                    Visibility="{Binding BilgiMesaji, Converter={StaticResource Gorunurluk}}">
+                <TextBlock Text="{Binding BilgiMesaji}" TextWrapping="Wrap"/>
+            </Border>
+        </StackPanel>
+
+        <!-- ===================== 3. YUKLENIYOR ===================== -->
+        <ProgressBar Grid.Row="3" Style="{StaticResource YukleniyorCubugu}" Margin="0,0,0,4"
+                     Visibility="{Binding Mesgul, Converter={StaticResource Gorunurluk}}"/>
+
+        <!-- ===================== 4. LISTE + AYRINTI ===================== -->
+        <Grid Grid.Row="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="320"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ~~~~~ LISTE ~~~~~ -->
+            <Grid Grid.Column="0">
+                <DataGrid ItemsSource="{Binding Kullanicilar}" SelectedItem="{Binding SeciliKullanici}">
+
+                    <!-- Pasif hesaplar soluk -->
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Aktif}" Value="False">
+                                    <Setter Property="Foreground" Value="{StaticResource SolukYaziFirca}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Ad Soyad" Binding="{Binding AdSoyad}" Width="1.4*"/>
+                        <DataGridTextColumn Header="E-posta" Binding="{Binding Eposta}" Width="1.8*"/>
+                        <DataGridTextColumn Header="Okul No" Width="100"
+                                            Binding="{Binding OkulNo, TargetNullValue='—'}"/>
+                        <DataGridTextColumn Header="Rol" Width="130" SortMemberPath="Rol"
+                                            Binding="{Binding Rol, Converter={StaticResource EnumAd}}"/>
+                        <DataGridTemplateColumn Header="Hesap" Width="80" SortMemberPath="Aktif">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ContentPresenter Content="{Binding Aktif}"
+                                                      ContentTemplate="{StaticResource AktiflikRozeti}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock Text="Aramaya uyan kullanıcı yok." Style="{StaticResource BosListeYazisi}"
+                           Visibility="{Binding Kullanicilar.Count, Converter={StaticResource Gorunurluk}, ConverterParameter=Ters}"/>
+            </Grid>
+
+            <!-- ~~~~~ AYRINTI ~~~~~ -->
+            <Border Grid.Column="1" Style="{StaticResource Kart}" Margin="16,0,0,0" Padding="20">
+                <Grid>
+                    <TextBlock Text="Düzenlemek için listeden bir kullanıcı seçin."
+                               Style="{StaticResource BosListeYazisi}" Margin="0" TextWrapping="Wrap" TextAlignment="Center"
+                               Visibility="{Binding SeciliKullanici, Converter={StaticResource Gorunurluk}, ConverterParameter=Ters}"/>
+
+                    <DockPanel Visibility="{Binding SeciliKullanici, Converter={StaticResource Gorunurluk}}">
+
+                        <!-- Duzenleme (altta sabit) -->
+                        <StackPanel DockPanel.Dock="Bottom">
+                            <TextBlock Text="Rol" Style="{StaticResource Etiket}"/>
+                            <ComboBox Margin="0,0,0,12"
+                                      ItemsSource="{Binding Roller}" SelectedItem="{Binding DuzenlenenRol}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Converter={StaticResource EnumAd}}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+
+                            <CheckBox Content="Hesap aktif" Margin="0,0,0,4" VerticalContentAlignment="Center"
+                                      IsChecked="{Binding DuzenlenenAktif}"/>
+                            <TextBlock Text="Pasif hesaplar sisteme giriş yapamaz."
+                                       Foreground="{StaticResource SolukYaziFirca}" FontSize="12"
+                                       TextWrapping="Wrap" Margin="20,0,0,16"/>
+
+                            <Button Content="Değişiklikleri Kaydet" Style="{StaticResource AnaDugme}"
+                                    Command="{Binding DegisiklikleriKaydetCommand}"/>
+                        </StackPanel>
+
+                        <!-- Bilgiler -->
+                        <StackPanel>
+                            <ContentPresenter Content="{Binding SeciliKullanici.Aktif}" HorizontalAlignment="Left"
+                                              ContentTemplate="{StaticResource AktiflikRozeti}" Margin="0,0,0,8"/>
+                            <TextBlock Text="{Binding SeciliKullanici.AdSoyad}" FontSize="18" FontWeight="SemiBold"
+                                       Foreground="{StaticResource LacivertFirca}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding SeciliKullanici.Rol, Converter={StaticResource EnumAd}}"
+                                       Foreground="{StaticResource SolukYaziFirca}" Margin="0,2,0,16"/>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition/>
+                                    <RowDefinition/>
+                                </Grid.RowDefinitions>
+                                <Grid.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Margin" Value="0,0,12,6"/>
+                                    </Style>
+                                </Grid.Resources>
+
+                                <TextBlock Grid.Row="0" Text="E-posta" Foreground="{StaticResource SolukYaziFirca}"/>
+                                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SeciliKullanici.Eposta}"
+                                           TextWrapping="Wrap"/>
+
+                                <TextBlock Grid.Row="1" Text="Okul No" Foreground="{StaticResource SolukYaziFirca}"/>
+                                <TextBlock Grid.Row="1" Grid.Column="1"
+                                           Text="{Binding SeciliKullanici.OkulNo, TargetNullValue='—'}"/>
+                            </Grid>
+                        </StackPanel>
+                    </DockPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ===================== SAG PANEL: YENI KULLANICI ===================== -->
+        <Grid Grid.RowSpan="5" Style="{StaticResource PanelKatmani}"
+              Visibility="{Binding Form, Converter={StaticResource Gorunurluk}}">
+            <Border Style="{StaticResource PanelKarartma}"/>
+            <Border Style="{StaticResource YanPanel}">
+                <ContentControl Content="{Binding Form}"/>
+            </Border>
+        </Grid>
+    </Grid>
 </UserControl>
