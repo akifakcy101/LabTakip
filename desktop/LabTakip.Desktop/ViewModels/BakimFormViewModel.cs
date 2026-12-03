@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LabTakip.Desktop.Models;
 using LabTakip.Desktop.Services;
+using LabTakip.Shared.Dtos;
 
 namespace LabTakip.Desktop.ViewModels;
 
@@ -77,12 +78,14 @@ public partial class BakimFormViewModel : FormViewModel
     private Task KaydetAsync() => KaydetGuvenliAsync(async () =>
     {
         var tarihUtc = TarihDonusturucu.UtcSaateCevir(PlanlananTarih!.Value);
-        await _api.BakimOlusturAsync(new BakimOlusturIstegiDto(
-            SeciliEkipman!.Id,
-            IlgiliArizaId,
-            SeciliTeknisyen!.Id,
-            tarihUtc,
-            Not));
+        await _api.BakimOlusturAsync(new BakimOlusturIstegi
+        {
+            EkipmanId = SeciliEkipman!.Id,
+            ArizaKaydiId = IlgiliArizaId,
+            YapanId = SeciliTeknisyen!.Id,
+            PlanlananTarih = tarihUtc,
+            Not = Not
+        });
 
         _kapatildi(true);
     });

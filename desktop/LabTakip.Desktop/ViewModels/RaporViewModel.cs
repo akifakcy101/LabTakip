@@ -45,16 +45,16 @@ public partial class RaporViewModel : SayfaViewModel
         ExceleAktarCommand.NotifyCanExecuteChanged();
     }
 
-    protected override async Task VerileriYukleAsync()
+    protected override Task VerileriYukleAsync()
     {
-        if (Bitis.Date < Baslangic.Date)
+        return CalistirAsync(async () =>
         {
-            HataMesaji = "Bitiş tarihi başlangıç tarihinden önce olamaz.";
-            return;
-        }
+            if (Bitis.Date < Baslangic.Date)
+            {
+                HataMesaji = "Bitiş tarihi başlangıç tarihinden önce olamaz.";
+                return;
+            }
 
-        await CalistirAsync(async () =>
-        {
             var baslangicUtc = TarihDonusturucu.UtcSaateCevir(Baslangic.Date);
             var bitisUtc = TarihDonusturucu.UtcSaateCevir(Bitis.Date.AddDays(1).AddTicks(-1));
 

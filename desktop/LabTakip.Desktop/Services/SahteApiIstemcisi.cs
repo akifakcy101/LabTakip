@@ -1,4 +1,6 @@
 using LabTakip.Desktop.Models;
+using LabTakip.Shared;
+using LabTakip.Shared.Dtos;
 
 namespace LabTakip.Desktop.Services;
 
@@ -17,7 +19,7 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
     private int _sonKullaniciId = 6;
 
     public string? Token { get; private set; }
-    public GirisYanitiDto? AktifKullanici { get; private set; }
+    public KullaniciDto? AktifKullanici { get; private set; }
 
     public event Action<string?>? OturumSonlandi;
 
@@ -26,7 +28,7 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
         OrnekVerileriYukle();
     }
 
-    public async Task<GirisYanitiDto> GirisYapAsync(string eposta, string parola, CancellationToken ct = default)
+    public async Task<GirisCevabi> GirisYapAsync(string eposta, string parola, CancellationToken ct = default)
     {
         await Task.Delay(60, ct);
 
@@ -44,14 +46,14 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
             }
 
             Token = $"sahte-jwt-{kullanici.Id}-{Guid.NewGuid():N}";
-            AktifKullanici = new GirisYanitiDto(
-                Token,
-                kullanici.Id,
-                kullanici.AdSoyad,
-                kullanici.Eposta,
-                kullanici.Rol);
+            AktifKullanici = KullaniciDtoyaDonustur(kullanici);
 
-            return AktifKullanici;
+            return new GirisCevabi
+            {
+                Token = Token,
+                BitisTarihi = DateTime.UtcNow.AddHours(8),
+                Kullanici = AktifKullanici
+            };
         }
     }
 
@@ -103,7 +105,7 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
         }
     }
 
-    public async Task<EkipmanDto> EkipmanEkleAsync(EkipmanKaydetIstegiDto istek, CancellationToken ct = default)
+    public async Task<EkipmanDto> EkipmanEkleAsync(EkipmanOlusturIstegi istek, CancellationToken ct = default)
     {
         await Task.Delay(60, ct);
         lock (_kilit)
@@ -137,7 +139,7 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
         }
     }
 
-    public async Task<EkipmanDto> EkipmanGuncelleAsync(int id, EkipmanKaydetIstegiDto istek, CancellationToken ct = default)
+    public async Task<EkipmanDto> EkipmanGuncelleAsync(int id, EkipmanGuncelleIstegi istek, CancellationToken ct = default)
     {
         await Task.Delay(60, ct);
         lock (_kilit)
@@ -169,7 +171,7 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
         }
     }
 
-    public async Task<IReadOnlyList<EkipmanGecmisDto>> EkipmanGecmisiGetirAsync(int ekipmanId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<GecmisKayitDto>> EkipmanGecmisiGetirAsync(int ekipmanId, CancellationToken ct = default)
     {
         await Task.Delay(50, ct);
         lock (_kilit)
@@ -183,29 +185,33 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
 
             var arizalar = _arizalar
                 .Where(a => a.EkipmanId == ekipmanId)
-                .Select(a => new EkipmanGecmisDto(
-                    a.BildirimTarihiUtc,
-                    "Ariza",
-                    a.Aciklama,
-                    a.Durum.ToString()));
+                .Select(a => new GecmisKayitDto
+                {
+                    Tarih = a.BildirimTarihiUtc,
+                    Tur = "Ariza",
+                    Aciklama = a.Aciklama,
+                    Durum = a.Durum.ToString()
+                });
 
             var bakimlar = _bakimlar
                 .Where(b => b.EkipmanId == ekipmanId)
-                .Select(b => new EkipmanGecmisDto(
-                    b.PlanlananTarihUtc,
-                    "Bakim",
-                    string.IsNullOrWhiteSpace(b.Not) ? "Planlı bakım kaydı" : b.Not!,
-                    b.Durum.ToString()));
+                .Select(b => new GecmisKayitDto
+                {
+                    Tarih = b.PlanlananTarihUtc,
+                    Tur = "Bakim",
+                    Aciklama = string.IsNullOrWhiteSpace(b.Not) ? "Planlı bakım kaydı" : b.Not!,
+                    Durum = b.Durum.ToString()
+                });
 
             return arizalar
                 .Concat(bakimlar)
-                .OrderByDescending(g => g.TarihUtc)
+                .OrderByDescending(g => g.Tarih)
                 .ToList();
         }
     }
 
-    public async Task<IceAktarmaSonucuDto> EkipmanlariIceAktarAsync(
-        IReadOnlyList<IceAktarmaSatiriDto> satirlar,
+    public async Task<IceAktarCevabi> EkipmanlariIceAktarAsync(
+        IReadOnlyList<EkipmanOlusturIstegi> satirlar,
         CancellationToken ct = default)
     {
         await Task.Delay(80, ct);
@@ -213,48 +219,31 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
         {
             OturumuDogrula();
 
-            var hatalar = new List<string>();
             var eklenen = 0;
+            var atlanan = 0;
 
             foreach (var satir in satirlar)
             {
-                if (string.IsNullOrWhiteSpace(satir.Ad))
+                if (string.IsNullOrWhiteSpace(satir.Ad)
+                    || string.IsNullOrWhiteSpace(satir.Tur)
+                    || string.IsNullOrWhiteSpace(satir.SeriNo)
+                    || _laboratuvarlar.All(l => l.Id != satir.LaboratuvarId))
                 {
-                    hatalar.Add($"Satır {satir.SatirNo}: Ekipman adı boş");
-                    continue;
-                }
-
-                if (string.IsNullOrWhiteSpace(satir.Tur))
-                {
-                    hatalar.Add($"Satır {satir.SatirNo}: Ekipman türü boş");
-                    continue;
-                }
-
-                if (string.IsNullOrWhiteSpace(satir.SeriNo))
-                {
-                    hatalar.Add($"Satır {satir.SatirNo}: Seri no boş");
+                    atlanan++;
                     continue;
                 }
 
                 var temizSeriNo = satir.SeriNo.Trim();
                 if (_ekipmanlar.Any(e => string.Equals(e.SeriNo, temizSeriNo, StringComparison.OrdinalIgnoreCase)))
                 {
-                    hatalar.Add($"Satır {satir.SatirNo}: Seri no zaten kayıtlı ({temizSeriNo})");
-                    continue;
-                }
-
-                var lab = _laboratuvarlar.FirstOrDefault(l =>
-                    string.Equals(l.Ad, satir.LaboratuvarAdi.Trim(), StringComparison.OrdinalIgnoreCase));
-                if (lab is null)
-                {
-                    hatalar.Add($"Satır {satir.SatirNo}: Laboratuvar bulunamadı ({satir.LaboratuvarAdi})");
+                    atlanan++;
                     continue;
                 }
 
                 _ekipmanlar.Add(new SahteEkipman
                 {
                     Id = ++_sonEkipmanId,
-                    LaboratuvarId = lab.Id,
+                    LaboratuvarId = satir.LaboratuvarId,
                     Ad = satir.Ad.Trim(),
                     Tur = satir.Tur.Trim(),
                     SeriNo = temizSeriNo,
@@ -264,11 +253,16 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
                 eklenen++;
             }
 
-            return new IceAktarmaSonucuDto(eklenen, hatalar);
+            return new IceAktarCevabi
+            {
+                EklenenSayisi = eklenen,
+                AtlananSayisi = atlanan,
+                Mesaj = $"{eklenen} ekipman eklendi, {atlanan} satır atlandı."
+            };
         }
     }
 
-    public async Task EkipmaniKullanimaAcAsync(int ekipmanId, CancellationToken ct = default)
+    public async Task<EkipmanDto> EkipmaniKullanimaAcAsync(int ekipmanId, CancellationToken ct = default)
     {
         await Task.Delay(60, ct);
         lock (_kilit)
@@ -279,6 +273,7 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
                 ?? throw new ApiHatasiException(404, "Ekipman bulunamadı.");
 
             ekipman.Durum = EkipmanDurum.Kullanilabilir;
+            return EkipmanDtoyaDonustur(ekipman);
         }
     }
 
@@ -307,7 +302,7 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
         }
     }
 
-    public async Task<ArizaDto> ArizaGuncelleAsync(int id, ArizaGuncelleIstegiDto istek, CancellationToken ct = default)
+    public async Task<ArizaDto> ArizaGuncelleAsync(int id, ArizaGuncelleIstegi istek, CancellationToken ct = default)
     {
         await Task.Delay(60, ct);
         lock (_kilit)
@@ -333,7 +328,7 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
         }
     }
 
-    public async Task<BakimDto> BakimOlusturAsync(BakimOlusturIstegiDto istek, CancellationToken ct = default)
+    public async Task<BakimDto> BakimOlusturAsync(BakimOlusturIstegi istek, CancellationToken ct = default)
     {
         await Task.Delay(60, ct);
         lock (_kilit)
@@ -354,7 +349,7 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
                 EkipmanId = istek.EkipmanId,
                 ArizaKaydiId = istek.ArizaKaydiId,
                 YapanId = istek.YapanId,
-                PlanlananTarihUtc = DateTime.SpecifyKind(istek.PlanlananTarihUtc, DateTimeKind.Utc),
+                PlanlananTarihUtc = DateTime.SpecifyKind(istek.PlanlananTarih, DateTimeKind.Utc),
                 Durum = BakimDurum.Planlandi,
                 Not = string.IsNullOrWhiteSpace(istek.Not) ? null : istek.Not.Trim()
             };
@@ -375,7 +370,7 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
         }
     }
 
-    public async Task<BakimDto> BakimGuncelleAsync(int id, BakimGuncelleIstegiDto istek, CancellationToken ct = default)
+    public async Task<BakimDto> BakimGuncelleAsync(int id, BakimGuncelleIstegi istek, CancellationToken ct = default)
     {
         await Task.Delay(60, ct);
         lock (_kilit)
@@ -386,6 +381,11 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
                 ?? throw new ApiHatasiException(404, "Bakım kaydı bulunamadı.");
 
             bakim.Durum = istek.Durum;
+            if (istek.Not is not null)
+            {
+                bakim.Not = string.IsNullOrWhiteSpace(istek.Not) ? null : istek.Not.Trim();
+            }
+
             return BakimDtoyaDonustur(bakim);
         }
     }
@@ -408,7 +408,7 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
         }
     }
 
-    public async Task RezervasyonIptalEtAsync(int id, CancellationToken ct = default)
+    public async Task<RezervasyonDto> RezervasyonIptalEtAsync(int id, CancellationToken ct = default)
     {
         await Task.Delay(60, ct);
         lock (_kilit)
@@ -424,6 +424,7 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
             }
 
             rezervasyon.Durum = RezervasyonDurum.IptalEdildi;
+            return RezervasyonDtoyaDonustur(rezervasyon);
         }
     }
 
@@ -463,7 +464,7 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
         }
     }
 
-    public async Task<KullaniciDto> KullaniciOlusturAsync(KullaniciOlusturIstegiDto istek, CancellationToken ct = default)
+    public async Task<KullaniciDto> KullaniciOlusturAsync(KullaniciOlusturIstegi istek, CancellationToken ct = default)
     {
         await Task.Delay(60, ct);
         lock (_kilit)
@@ -499,7 +500,7 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
         }
     }
 
-    public async Task<KullaniciDto> KullaniciGuncelleAsync(int id, KullaniciGuncelleIstegiDto istek, CancellationToken ct = default)
+    public async Task<KullaniciDto> KullaniciGuncelleAsync(int id, KullaniciGuncelleIstegi istek, CancellationToken ct = default)
     {
         await Task.Delay(60, ct);
         lock (_kilit)
@@ -544,20 +545,27 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
                     var ekipmanArizaSayisi = aralikArizalari.Count(a => a.EkipmanId == e.Id);
                     var toplamSaat = ekipmanRez.Sum(r => Math.Max(0, (r.BitisUtc - r.BaslangicUtc).TotalHours));
 
-                    return new RaporSatiriDto(
-                        e.Ad,
-                        labAdi,
-                        ekipmanRez.Count,
-                        Math.Round(toplamSaat, 1),
-                        ekipmanArizaSayisi);
+                    return new KullanimRaporSatiriDto
+                    {
+                        EkipmanId = e.Id,
+                        EkipmanAdi = e.Ad,
+                        LaboratuvarAdi = labAdi,
+                        RezervasyonSayisi = ekipmanRez.Count,
+                        ToplamKullanimSaati = Math.Round(toplamSaat, 2),
+                        ArizaSayisi = ekipmanArizaSayisi
+                    };
                 })
                 .Where(s => s.RezervasyonSayisi > 0 || s.ArizaSayisi > 0)
                 .ToList();
 
-            return new KullanimRaporuDto(
-                satirlar.Sum(s => s.RezervasyonSayisi),
-                satirlar.Sum(s => s.ArizaSayisi),
-                satirlar);
+            return new KullanimRaporuDto
+            {
+                Baslangic = baslangicUtc,
+                Bitis = bitisUtc,
+                ToplamRezervasyon = satirlar.Sum(s => s.RezervasyonSayisi),
+                ToplamAriza = satirlar.Sum(s => s.ArizaSayisi),
+                Satirlar = satirlar
+            };
         }
     }
 
@@ -574,7 +582,17 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
     private EkipmanDto EkipmanDtoyaDonustur(SahteEkipman e)
     {
         var labAdi = _laboratuvarlar.First(l => l.Id == e.LaboratuvarId).Ad;
-        return new EkipmanDto(e.Id, e.LaboratuvarId, labAdi, e.Ad, e.Tur, e.SeriNo, e.Durum, e.Aciklama);
+        return new EkipmanDto
+        {
+            Id = e.Id,
+            LaboratuvarId = e.LaboratuvarId,
+            LaboratuvarAdi = labAdi,
+            Ad = e.Ad,
+            Tur = e.Tur,
+            SeriNo = e.SeriNo,
+            Durum = e.Durum,
+            Aciklama = e.Aciklama
+        };
     }
 
     private ArizaDto ArizaDtoyaDonustur(SahteAriza a)
@@ -583,16 +601,19 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
         var labAdi = _laboratuvarlar.First(l => l.Id == ekipman.LaboratuvarId).Ad;
         var bildiren = _kullanicilar.First(k => k.Id == a.BildirenId).AdSoyad;
 
-        return new ArizaDto(
-            a.Id,
-            a.EkipmanId,
-            ekipman.Ad,
-            labAdi,
-            bildiren,
-            a.Aciklama,
-            a.Oncelik,
-            a.Durum,
-            a.BildirimTarihiUtc);
+        return new ArizaDto
+        {
+            Id = a.Id,
+            EkipmanId = a.EkipmanId,
+            EkipmanAdi = ekipman.Ad,
+            LaboratuvarAdi = labAdi,
+            BildirenId = a.BildirenId,
+            BildirenAdSoyad = bildiren,
+            Aciklama = a.Aciklama,
+            Oncelik = a.Oncelik,
+            Durum = a.Durum,
+            BildirimTarihi = a.BildirimTarihiUtc
+        };
     }
 
     private BakimDto BakimDtoyaDonustur(SahteBakim b)
@@ -600,17 +621,19 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
         var ekipman = _ekipmanlar.First(e => e.Id == b.EkipmanId);
         var yapan = _kullanicilar.First(k => k.Id == b.YapanId).AdSoyad;
 
-        return new BakimDto(
-            b.Id,
-            b.EkipmanId,
-            ekipman.Ad,
-            ekipman.Durum,
-            b.ArizaKaydiId,
-            b.YapanId,
-            yapan,
-            b.PlanlananTarihUtc,
-            b.Durum,
-            b.Not);
+        return new BakimDto
+        {
+            Id = b.Id,
+            EkipmanId = b.EkipmanId,
+            EkipmanAdi = ekipman.Ad,
+            EkipmanDurum = ekipman.Durum,
+            ArizaKaydiId = b.ArizaKaydiId,
+            YapanId = b.YapanId,
+            YapanAdSoyad = yapan,
+            PlanlananTarih = b.PlanlananTarihUtc,
+            Durum = b.Durum,
+            Not = b.Not
+        };
     }
 
     private RezervasyonDto RezervasyonDtoyaDonustur(SahteRezervasyon r)
@@ -619,20 +642,29 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
         var labAdi = _laboratuvarlar.First(l => l.Id == ekipman.LaboratuvarId).Ad;
         var kullanici = _kullanicilar.First(k => k.Id == r.KullaniciId).AdSoyad;
 
-        return new RezervasyonDto(
-            r.Id,
-            r.EkipmanId,
-            ekipman.Ad,
-            labAdi,
-            r.KullaniciId,
-            kullanici,
-            r.BaslangicUtc,
-            r.BitisUtc,
-            r.Durum);
+        return new RezervasyonDto
+        {
+            Id = r.Id,
+            EkipmanId = r.EkipmanId,
+            EkipmanAdi = ekipman.Ad,
+            LaboratuvarAdi = labAdi,
+            KullaniciId = r.KullaniciId,
+            KullaniciAdSoyad = kullanici,
+            Baslangic = r.BaslangicUtc,
+            Bitis = r.BitisUtc,
+            Durum = r.Durum
+        };
     }
 
-    private static KullaniciDto KullaniciDtoyaDonustur(SahteKullanici k) =>
-        new(k.Id, k.AdSoyad, k.OkulNo, k.Eposta, k.Rol, k.Aktif);
+    private static KullaniciDto KullaniciDtoyaDonustur(SahteKullanici k) => new()
+    {
+        Id = k.Id,
+        AdSoyad = k.AdSoyad,
+        OkulNo = k.OkulNo,
+        Eposta = k.Eposta,
+        Rol = k.Rol,
+        Aktif = k.Aktif
+    };
 
     private void OrnekVerileriYukle()
     {
@@ -648,9 +680,9 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
 
         _laboratuvarlar.AddRange(
         [
-            new LaboratuvarDto(1, "Gömülü Sistemler Lab", "Mühendislik Binası B-204"),
-            new LaboratuvarDto(2, "Elektronik Ölçüm Lab", "Mühendislik Binası A-108"),
-            new LaboratuvarDto(3, "Ağ ve Güvenlik Lab", "Bilgisayar Bölümü C-301")
+            new LaboratuvarDto { Id = 1, Ad = "Gömülü Sistemler Lab", Konum = "Mühendislik Binası B-204", SorumluId = 2, SorumluAdSoyad = "Akif Akçay" },
+            new LaboratuvarDto { Id = 2, Ad = "Elektronik Ölçüm Lab", Konum = "Mühendislik Binası A-108", SorumluId = 2, SorumluAdSoyad = "Akif Akçay" },
+            new LaboratuvarDto { Id = 3, Ad = "Ağ ve Güvenlik Lab", Konum = "Bilgisayar Bölümü C-301", SorumluId = 2, SorumluAdSoyad = "Akif Akçay" }
         ]);
 
         _ekipmanlar.AddRange(
@@ -735,7 +767,7 @@ public sealed class SahteApiIstemcisi : IApiIstemcisi
         public int YapanId { get; init; }
         public DateTime PlanlananTarihUtc { get; init; }
         public BakimDurum Durum { get; set; }
-        public string? Not { get; init; }
+        public string? Not { get; set; }
     }
 
     private sealed class SahteRezervasyon

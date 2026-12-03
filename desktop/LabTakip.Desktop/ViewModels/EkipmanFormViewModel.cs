@@ -3,6 +3,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LabTakip.Desktop.Models;
 using LabTakip.Desktop.Services;
+using LabTakip.Shared;
+using LabTakip.Shared.Dtos;
 
 namespace LabTakip.Desktop.ViewModels;
 
@@ -86,21 +88,28 @@ public partial class EkipmanFormViewModel : FormViewModel
     [RelayCommand(CanExecute = nameof(MesgulDegil))]
     private Task KaydetAsync() => KaydetGuvenliAsync(async () =>
     {
-        var istek = new EkipmanKaydetIstegiDto(
-            SeciliLaboratuvar!.Id,
-            Ad,
-            Tur,
-            SeriNo,
-            DuzenlemeModu ? Durum : EkipmanDurum.Kullanilabilir,
-            Aciklama);
-
         if (DuzenlemeModu && _ekipmanId.HasValue)
         {
-            await _api.EkipmanGuncelleAsync(_ekipmanId.Value, istek);
+            await _api.EkipmanGuncelleAsync(_ekipmanId.Value, new EkipmanGuncelleIstegi
+            {
+                LaboratuvarId = SeciliLaboratuvar!.Id,
+                Ad = Ad,
+                Tur = Tur,
+                SeriNo = SeriNo,
+                Durum = Durum,
+                Aciklama = Aciklama
+            });
         }
         else
         {
-            await _api.EkipmanEkleAsync(istek);
+            await _api.EkipmanEkleAsync(new EkipmanOlusturIstegi
+            {
+                LaboratuvarId = SeciliLaboratuvar!.Id,
+                Ad = Ad,
+                Tur = Tur,
+                SeriNo = SeriNo,
+                Aciklama = Aciklama
+            });
         }
 
         _kapatildi(true);

@@ -1,15 +1,17 @@
+using System.Text;
 using ClosedXML.Excel;
 using LabTakip.Desktop.Models;
+using LabTakip.Shared.Dtos;
 
 namespace LabTakip.Desktop.Services;
 
 public sealed class ExcelServisi : IExcelServisi
 {
-    public Task<IReadOnlyList<IceAktarmaSatiriDto>> EkipmanExcelOkuAsync(
+    public Task<IReadOnlyList<ExcelEkipmanSatiri>> EkipmanExcelOkuAsync(
         string dosyaYolu,
         CancellationToken ct = default)
     {
-        return Task.Run<IReadOnlyList<IceAktarmaSatiriDto>>(() =>
+        return Task.Run<IReadOnlyList<ExcelEkipmanSatiri>>(() =>
         {
             ct.ThrowIfCancellationRequested();
 
@@ -18,7 +20,7 @@ public sealed class ExcelServisi : IExcelServisi
                 ?? throw new InvalidOperationException("Excel dosyasında çalışma sayfası bulunamadı.");
 
             var sonSatir = sayfa.LastRowUsed()?.RowNumber() ?? 1;
-            var satirlar = new List<IceAktarmaSatiriDto>();
+            var satirlar = new List<ExcelEkipmanSatiri>();
 
             // 1. satır başlık kabul edilir.
             for (var r = 2; r <= sonSatir; r++)
@@ -40,7 +42,7 @@ public sealed class ExcelServisi : IExcelServisi
                     continue;
                 }
 
-                satirlar.Add(new IceAktarmaSatiriDto(
+                satirlar.Add(new ExcelEkipmanSatiri(
                     r,
                     ad,
                     tur,
@@ -51,6 +53,91 @@ public sealed class ExcelServisi : IExcelServisi
 
             return satirlar;
         }, ct);
+    }
+
+    public ExcelDogrulamaSonucu EkipmanSatirlariniDogrula(
+        IReadOnlyList<ExcelEkipmanSatiri> satirlar,
+        IReadOnlyList<LaboratuvarDto> laboratuvarlar,
+        IReadOnlySet<string> mevcutSeriNolar)
+    {
+        var gecerliler = new List<EkipmanOlusturIstegi>();
+        var hatalar = new List<string>();
+        var gorulenSeriNolar = new HashSet<string>(mevcutSeriNolar, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var satir in satirlar)
+        {
+            if (string.IsNullOrWhiteSpace(satir.Ad))
+            {
+                hatalar.Add($"Satır {satir.SatirNo}: Ekipman adı boş");
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(satir.Tur))
+            {
+                hatalar.Add($"Satır {satir.SatirNo}: Ekipman türü boş");
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(satir.SeriNo))
+            {
+                hatalar.Add($"Satır {satir.SatirNo}: Seri no boş");
+                continue;
+            }
+
+            var temizSeriNo = satir.SeriNo.Trim();
+            if (!gorulenSeriNolar.Add(temizSeriNo))
+            {
+                hatalar.Add($"Satır {satir.SatirNo}: Seri no zaten kayıtlı ({temizSeriNo})");
+                continue;
+            }
+
+            var labMetin = satir.LaboratuvarAdi.Trim();
+            var lab = laboratuvarlar.FirstOrDefault(l =>
+                string.Equals(l.Ad, labMetin, StringComparison.OrdinalIgnoreCase));
+
+            if (lab is null && int.TryParse(labMetin, out var labId))
+            {
+                lab = laboratuvarlar.FirstOrDefault(l => l.Id == labId);
+            }
+
+            if (lab is null)
+            {
+                hatalar.Add($"Satır {satir.SatirNo}: Laboratuvar bulunamadı ({satir.LaboratuvarAdi})");
+                continue;
+            }
+
+            gecerliler.Add(new EkipmanOlusturIstegi
+            {
+                LaboratuvarId = lab.Id,
+                Ad = satir.Ad.Trim(),
+                Tur = satir.Tur.Trim(),
+                SeriNo = temizSeriNo,
+                Aciklama = string.IsNullOrWhiteSpace(satir.Aciklama) ? null : satir.Aciklama.Trim()
+            });
+        }
+
+        return new ExcelDogrulamaSonucu(gecerliler, hatalar);
+    }
+
+    public byte[] EkipmanCsvOlustur(IReadOnlyList<EkipmanOlusturIstegi> satirlar)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("LaboratuvarId;Ad;Tur;SeriNo;Aciklama");
+
+        foreach (var s in satirlar)
+        {
+            sb.Append(s.LaboratuvarId);
+            sb.Append(';');
+            sb.Append(CsvAlaniTemizle(s.Ad));
+            sb.Append(';');
+            sb.Append(CsvAlaniTemizle(s.Tur));
+            sb.Append(';');
+            sb.Append(CsvAlaniTemizle(s.SeriNo));
+            sb.Append(';');
+            sb.AppendLine(CsvAlaniTemizle(s.Aciklama));
+        }
+
+        return Encoding.UTF8.GetBytes(sb.ToString());
     }
 
     public Task RaporExceleYazAsync(
@@ -115,5 +202,20 @@ public sealed class ExcelServisi : IExcelServisi
             sayfa.Columns().AdjustToContents();
             kitap.SaveAs(dosyaYolu);
         }, ct);
+    }
+
+    private static string CsvAlaniTemizle(string? deger)
+    {
+        if (string.IsNullOrWhiteSpace(deger))
+        {
+            return string.Empty;
+        }
+
+        return deger
+            .Replace(';', ' ')
+            .Replace(',', ' ')
+            .Replace('\r', ' ')
+            .Replace('\n', ' ')
+            .Trim();
     }
 }

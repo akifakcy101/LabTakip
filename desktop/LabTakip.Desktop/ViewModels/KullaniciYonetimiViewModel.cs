@@ -3,6 +3,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LabTakip.Desktop.Models;
 using LabTakip.Desktop.Services;
+using LabTakip.Shared;
+using LabTakip.Shared.Dtos;
 
 namespace LabTakip.Desktop.ViewModels;
 
@@ -56,11 +58,11 @@ public partial class KullaniciYonetimiViewModel : SayfaViewModel
         DegisiklikleriKaydetCommand.NotifyCanExecuteChanged();
     }
 
-    protected override async Task VerileriYukleAsync()
+    protected override Task VerileriYukleAsync()
     {
-        var seciliId = SeciliKullanici?.Id;
-        await CalistirAsync(async () =>
+        return CalistirAsync(async () =>
         {
+            var seciliId = SeciliKullanici?.Id;
             var liste = await _api.KullanicilariGetirAsync(AramaMetni);
             Kullanicilar.Clear();
             foreach (var dto in liste)
@@ -106,7 +108,11 @@ public partial class KullaniciYonetimiViewModel : SayfaViewModel
         {
             await _api.KullaniciGuncelleAsync(
                 seciliId,
-                new KullaniciGuncelleIstegiDto(DuzenlenenRol, DuzenlenenAktif));
+                new KullaniciGuncelleIstegi
+                {
+                    Rol = DuzenlenenRol,
+                    Aktif = DuzenlenenAktif
+                });
 
             BilgiMesaji = "Kullanıcı bilgileri güncellendi.";
 

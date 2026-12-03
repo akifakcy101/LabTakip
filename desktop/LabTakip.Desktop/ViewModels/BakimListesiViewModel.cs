@@ -3,6 +3,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LabTakip.Desktop.Models;
 using LabTakip.Desktop.Services;
+using LabTakip.Shared;
+using LabTakip.Shared.Dtos;
 
 namespace LabTakip.Desktop.ViewModels;
 
@@ -45,11 +47,11 @@ public partial class BakimListesiViewModel : SayfaViewModel
         KullanimaAcCommand.NotifyCanExecuteChanged();
     }
 
-    protected override async Task VerileriYukleAsync()
+    protected override Task VerileriYukleAsync()
     {
-        var seciliId = SeciliBakim?.Id;
-        await CalistirAsync(async () =>
+        return CalistirAsync(async () =>
         {
+            var seciliId = SeciliBakim?.Id;
             var liste = await _api.BakimlariGetirAsync();
             Bakimlar.Clear();
             foreach (var dto in liste)
@@ -102,9 +104,14 @@ public partial class BakimListesiViewModel : SayfaViewModel
         }
 
         var seciliId = SeciliBakim.Id;
+        var mevcutNot = SeciliBakim.Not;
         await CalistirAsync(async () =>
         {
-            await _api.BakimGuncelleAsync(seciliId, new BakimGuncelleIstegiDto(DuzenlenenDurum));
+            await _api.BakimGuncelleAsync(seciliId, new BakimGuncelleIstegi
+            {
+                Durum = DuzenlenenDurum,
+                Not = mevcutNot
+            });
             BilgiMesaji = "Bakım durumu güncellendi.";
 
             var liste = await _api.BakimlariGetirAsync();
@@ -162,7 +169,7 @@ public partial class BakimListesiViewModel : SayfaViewModel
             dto.EkipmanDurum,
             dto.ArizaKaydiId,
             dto.YapanAdSoyad,
-            TarihDonusturucu.YerelSaateCevir(dto.PlanlananTarihUtc),
+            TarihDonusturucu.YerelSaateCevir(dto.PlanlananTarih),
             dto.Durum,
             dto.Not);
 }

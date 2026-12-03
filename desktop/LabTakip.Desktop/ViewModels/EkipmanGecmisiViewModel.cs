@@ -45,10 +45,10 @@ public partial class EkipmanGecmisiViewModel : ObservableObject
         {
             var gecmis = await _api.EkipmanGecmisiGetirAsync(_ekipmanId);
             Kayitlar.Clear();
-            foreach (var kayit in gecmis.OrderByDescending(g => g.TarihUtc))
+            foreach (var kayit in gecmis.OrderByDescending(g => g.Tarih))
             {
                 Kayitlar.Add(new GecmisSatiri(
-                    TarihDonusturucu.YerelSaateCevir(kayit.TarihUtc),
+                    TarihDonusturucu.YerelSaateCevir(kayit.Tarih),
                     kayit.Tur,
                     kayit.Aciklama,
                     kayit.Durum));

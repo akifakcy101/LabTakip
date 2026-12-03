@@ -7,6 +7,8 @@ namespace LabTakip.Desktop.ViewModels;
 
 public abstract partial class SayfaViewModel : ObservableObject
 {
+    private (Func<Task> Islem, bool BilgiyiTemizle)? _bekleyenIslem;
+
     [ObservableProperty]
     private bool _mesgul;
 
@@ -37,39 +39,56 @@ public abstract partial class SayfaViewModel : ObservableObject
     {
         if (Mesgul)
         {
+            // Mesgulken gelen yeni yukleme istegi atlanmaz; en son gelen saklanir.
+            _bekleyenIslem = (islem, bilgiyiTemizle);
             return;
         }
 
-        HataMesaji = null;
-        if (bilgiyiTemizle)
-        {
-            BilgiMesaji = null;
-        }
+        var mevcut = (Islem: islem, BilgiyiTemizle: bilgiyiTemizle);
 
-        Mesgul = true;
-        try
+        while (true)
         {
-            await islem();
-        }
-        catch (ApiHatasiException ex) when (ex.DurumKodu == 401)
-        {
-            // 401 durumunda OturumSonlandi olayi ana pencereyi giris ekranina dondurur.
-        }
-        catch (ApiHatasiException ex)
-        {
-            HataMesaji = ex.KullaniciMesaji;
-        }
-        catch (HttpRequestException)
-        {
-            HataMesaji = "Sunucuya bağlanılamadı.";
-        }
-        catch (Exception ex)
-        {
-            HataMesaji = $"Beklenmeyen bir hata oluştu: {ex.Message}";
-        }
-        finally
-        {
-            Mesgul = false;
+            HataMesaji = null;
+            if (mevcut.BilgiyiTemizle)
+            {
+                BilgiMesaji = null;
+            }
+
+            var oturumDustu = false;
+            Mesgul = true;
+            try
+            {
+                await mevcut.Islem();
+            }
+            catch (ApiHatasiException ex) when (ex.DurumKodu == 401)
+            {
+                oturumDustu = true;
+                _bekleyenIslem = null;
+            }
+            catch (ApiHatasiException ex)
+            {
+                HataMesaji = ex.KullaniciMesaji;
+            }
+            catch (HttpRequestException)
+            {
+                HataMesaji = "Sunucuya bağlanılamadı.";
+            }
+            catch (Exception ex)
+            {
+                HataMesaji = $"Beklenmeyen bir hata oluştu: {ex.Message}";
+            }
+            finally
+            {
+                Mesgul = false;
+            }
+
+            if (oturumDustu || _bekleyenIslem is null)
+            {
+                break;
+            }
+
+            mevcut = _bekleyenIslem.Value;
+            _bekleyenIslem = null;
         }
     }
 }

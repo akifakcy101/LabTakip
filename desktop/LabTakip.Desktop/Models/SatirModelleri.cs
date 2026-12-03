@@ -1,3 +1,5 @@
+using LabTakip.Shared;
+
 namespace LabTakip.Desktop.Models;
 
 public sealed record EkipmanSatiri(

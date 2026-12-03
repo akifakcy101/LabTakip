@@ -3,12 +3,15 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LabTakip.Desktop.Models;
 using LabTakip.Desktop.Services;
+using LabTakip.Shared;
+using LabTakip.Shared.Dtos;
 
 namespace LabTakip.Desktop.ViewModels;
 
 public partial class ArizaListesiViewModel : SayfaViewModel
 {
     private readonly IApiIstemcisi _api;
+    private bool _filtreTemizleniyor;
 
     public ObservableCollection<ArizaSatiri> Arizalar { get; } = new();
     public IReadOnlyList<ArizaDurum> DurumSecenekleri { get; } = Enum.GetValues<ArizaDurum>();
@@ -40,8 +43,25 @@ public partial class ArizaListesiViewModel : SayfaViewModel
         _ = VerileriYukleAsync();
     }
 
-    partial void OnDurumFiltresiChanged(ArizaDurum? value) => _ = VerileriYukleAsync();
-    partial void OnOncelikFiltresiChanged(ArizaOncelik? value) => _ = VerileriYukleAsync();
+    partial void OnDurumFiltresiChanged(ArizaDurum? value)
+    {
+        if (_filtreTemizleniyor)
+        {
+            return;
+        }
+
+        _ = VerileriYukleAsync();
+    }
+
+    partial void OnOncelikFiltresiChanged(ArizaOncelik? value)
+    {
+        if (_filtreTemizleniyor)
+        {
+            return;
+        }
+
+        _ = VerileriYukleAsync();
+    }
 
     partial void OnSeciliArizaChanged(ArizaSatiri? value)
     {
@@ -54,15 +74,16 @@ public partial class ArizaListesiViewModel : SayfaViewModel
 
     protected override void MesgulDegisti(bool mesgul)
     {
+        FiltreyiTemizleCommand.NotifyCanExecuteChanged();
         ArizaGuncelleCommand.NotifyCanExecuteChanged();
         BakimPlanlaCommand.NotifyCanExecuteChanged();
     }
 
-    protected override async Task VerileriYukleAsync()
+    protected override Task VerileriYukleAsync()
     {
-        var seciliId = SeciliAriza?.Id;
-        await CalistirAsync(async () =>
+        return CalistirAsync(async () =>
         {
+            var seciliId = SeciliAriza?.Id;
             var liste = await _api.ArizalariGetirAsync(DurumFiltresi, OncelikFiltresi);
             Arizalar.Clear();
             foreach (var dto in liste)
@@ -77,12 +98,30 @@ public partial class ArizaListesiViewModel : SayfaViewModel
         });
     }
 
+    private bool MesgulDegil() => !Mesgul;
     private bool ArizaSeciliMi() => SeciliAriza is not null && !Mesgul;
 
     private bool BakimPlanlanabilirMi() =>
         SeciliAriza is not null
         && SeciliAriza.Durum != ArizaDurum.Cozuldu
         && !Mesgul;
+
+    [RelayCommand(CanExecute = nameof(MesgulDegil))]
+    private Task FiltreyiTemizleAsync()
+    {
+        _filtreTemizleniyor = true;
+        try
+        {
+            DurumFiltresi = null;
+            OncelikFiltresi = null;
+        }
+        finally
+        {
+            _filtreTemizleniyor = false;
+        }
+
+        return VerileriYukleAsync();
+    }
 
     [RelayCommand(CanExecute = nameof(ArizaSeciliMi))]
     private async Task ArizaGuncelleAsync()
@@ -95,7 +134,11 @@ public partial class ArizaListesiViewModel : SayfaViewModel
         var seciliId = SeciliAriza.Id;
         await CalistirAsync(async () =>
         {
-            await _api.ArizaGuncelleAsync(seciliId, new ArizaGuncelleIstegiDto(DuzenlenenDurum, DuzenlenenOncelik));
+            await _api.ArizaGuncelleAsync(seciliId, new ArizaGuncelleIstegi
+            {
+                Durum = DuzenlenenDurum,
+                Oncelik = DuzenlenenOncelik
+            });
             BilgiMesaji = "Arıza kaydı güncellendi.";
 
             var liste = await _api.ArizalariGetirAsync(DurumFiltresi, OncelikFiltresi);
@@ -162,5 +205,5 @@ public partial class ArizaListesiViewModel : SayfaViewModel
             dto.Aciklama,
             dto.Oncelik,
             dto.Durum,
-            TarihDonusturucu.YerelSaateCevir(dto.BildirimTarihiUtc));
+            TarihDonusturucu.YerelSaateCevir(dto.BildirimTarihi));
 }

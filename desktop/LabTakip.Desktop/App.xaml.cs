@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System.Net.Http;
+using System.Windows;
 using LabTakip.Desktop.Services;
 using LabTakip.Desktop.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,6 +8,8 @@ namespace LabTakip.Desktop;
 
 public partial class App : Application
 {
+    private const string ApiTabanAdresi = "http://localhost:5050";
+
     private ServiceProvider? _servisSaglayici;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -15,8 +18,16 @@ public partial class App : Application
 
         var servisler = new ServiceCollection();
 
-        // Gercek sunucuya geciste yalnizca asagidaki satir ApiIstemcisi ile degistirilir.
+        servisler.AddSingleton(new HttpClient
+        {
+            BaseAddress = new Uri(ApiTabanAdresi),
+            Timeout = TimeSpan.FromSeconds(30)
+        });
+
+        // Gercek sunucuya geciste yalnizca asagidaki iki satirdan birini acip digerini kapatin.
         servisler.AddSingleton<IApiIstemcisi, SahteApiIstemcisi>();
+        // servisler.AddSingleton<IApiIstemcisi, ApiIstemcisi>();
+
         servisler.AddSingleton<IDiyalogServisi, WpfDiyalogServisi>();
         servisler.AddSingleton<IExcelServisi, ExcelServisi>();
 

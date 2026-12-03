@@ -3,6 +3,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LabTakip.Desktop.Models;
 using LabTakip.Desktop.Services;
+using LabTakip.Shared;
+using LabTakip.Shared.Dtos;
 
 namespace LabTakip.Desktop.ViewModels;
 
@@ -25,7 +27,7 @@ public partial class GirisViewModel : ObservableObject
     [ObservableProperty]
     private string? _hataMesaji;
 
-    public event Action<GirisYanitiDto>? GirisBasarili;
+    public event Action<GirisCevabi>? GirisBasarili;
 
     public GirisViewModel(IApiIstemcisi api)
     {
@@ -46,7 +48,7 @@ public partial class GirisViewModel : ObservableObject
         try
         {
             var yanit = await _api.GirisYapAsync(Eposta, Parola);
-            if (!YetkiliRolMu(yanit.Rol))
+            if (!YetkiliRolMu(yanit.Kullanici.Rol))
             {
                 _api.CikisYap();
                 HataMesaji = "Bu uygulamayı kullanma yetkiniz yok.";

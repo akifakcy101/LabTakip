@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LabTakip.Desktop.Models;
 using LabTakip.Desktop.Services;
+using LabTakip.Shared;
 
 namespace LabTakip.Desktop.ViewModels;
 
@@ -11,6 +12,7 @@ public partial class EkipmanListesiViewModel : SayfaViewModel
     private readonly IApiIstemcisi _api;
     private readonly IDiyalogServisi _diyalog;
     private readonly IExcelServisi _excel;
+    private bool _filtreTemizleniyor;
 
     public ObservableCollection<EkipmanSatiri> Ekipmanlar { get; } = new();
     public ObservableCollection<string> IceAktarmaHatalari { get; } = new();
@@ -48,21 +50,27 @@ public partial class EkipmanListesiViewModel : SayfaViewModel
 
     partial void OnSeciliDurumChanged(EkipmanDurum? value)
     {
+        if (_filtreTemizleniyor)
+        {
+            return;
+        }
+
         _ = VerileriYukleAsync();
     }
 
     protected override void MesgulDegisti(bool mesgul)
     {
         AraCommand.NotifyCanExecuteChanged();
+        FiltreyiTemizleCommand.NotifyCanExecuteChanged();
         YeniEkleCommand.NotifyCanExecuteChanged();
         DuzenleCommand.NotifyCanExecuteChanged();
         GecmisGosterCommand.NotifyCanExecuteChanged();
         IceAktarCommand.NotifyCanExecuteChanged();
     }
 
-    protected override async Task VerileriYukleAsync()
+    protected override Task VerileriYukleAsync()
     {
-        await CalistirAsync(async () =>
+        return CalistirAsync(async () =>
         {
             var liste = await _api.EkipmanlariGetirAsync(AramaMetni, SeciliDurum);
             Ekipmanlar.Clear();
@@ -86,6 +94,23 @@ public partial class EkipmanListesiViewModel : SayfaViewModel
 
     [RelayCommand(CanExecute = nameof(MesgulDegil))]
     private Task AraAsync() => VerileriYukleAsync();
+
+    [RelayCommand(CanExecute = nameof(MesgulDegil))]
+    private Task FiltreyiTemizleAsync()
+    {
+        _filtreTemizleniyor = true;
+        try
+        {
+            AramaMetni = string.Empty;
+            SeciliDurum = null;
+        }
+        finally
+        {
+            _filtreTemizleniyor = false;
+        }
+
+        return VerileriYukleAsync();
+    }
 
     [RelayCommand(CanExecute = nameof(MesgulDegil))]
     private async Task YeniEkleAsync()
@@ -139,22 +164,44 @@ public partial class EkipmanListesiViewModel : SayfaViewModel
         await CalistirAsync(async () =>
         {
             IceAktarmaHatalari.Clear();
-            var satirlar = await _excel.EkipmanExcelOkuAsync(dosyaYolu);
-            if (satirlar.Count == 0)
+            var hamSatirlar = await _excel.EkipmanExcelOkuAsync(dosyaYolu);
+            if (hamSatirlar.Count == 0)
             {
                 BilgiMesaji = "Seçilen Excel dosyasında aktarılacak satır bulunamadı.";
                 return;
             }
 
-            var sonuc = await _api.EkipmanlariIceAktarAsync(satirlar);
-            foreach (var hata in sonuc.Hatalar)
+            var lablarTask = _api.LaboratuvarlariGetirAsync();
+            var mevcutEkipmanlarTask = _api.EkipmanlariGetirAsync();
+            await Task.WhenAll(lablarTask, mevcutEkipmanlarTask);
+
+            var mevcutSeriNolar = (await mevcutEkipmanlarTask)
+                .Select(e => e.SeriNo)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var dogrulama = _excel.EkipmanSatirlariniDogrula(
+                hamSatirlar,
+                await lablarTask,
+                mevcutSeriNolar);
+
+            foreach (var hata in dogrulama.Hatalar)
             {
                 IceAktarmaHatalari.Add(hata);
             }
 
-            BilgiMesaji = sonuc.Hatalar.Count > 0
-                ? $"{sonuc.EklenenSayisi} ekipman eklendi, {sonuc.Hatalar.Count} satır atlandı."
-                : $"{sonuc.EklenenSayisi} ekipman eklendi.";
+            var eklenen = 0;
+            var atlanan = dogrulama.Hatalar.Count;
+
+            if (dogrulama.GecerliSatirlar.Count > 0)
+            {
+                var sonuc = await _api.EkipmanlariIceAktarAsync(dogrulama.GecerliSatirlar);
+                eklenen = sonuc.EklenenSayisi;
+                atlanan += sonuc.AtlananSayisi;
+            }
+
+            BilgiMesaji = atlanan > 0
+                ? $"{eklenen} ekipman eklendi, {atlanan} satır atlandı."
+                : $"{eklenen} ekipman eklendi.";
 
             var liste = await _api.EkipmanlariGetirAsync(AramaMetni, SeciliDurum);
             Ekipmanlar.Clear();

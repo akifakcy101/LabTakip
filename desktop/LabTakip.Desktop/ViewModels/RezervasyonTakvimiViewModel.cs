@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LabTakip.Desktop.Models;
 using LabTakip.Desktop.Services;
+using LabTakip.Shared;
 
 namespace LabTakip.Desktop.ViewModels;
 
@@ -40,9 +41,9 @@ public partial class RezervasyonTakvimiViewModel : SayfaViewModel
         IptalEtCommand.NotifyCanExecuteChanged();
     }
 
-    protected override async Task VerileriYukleAsync()
+    protected override Task VerileriYukleAsync()
     {
-        await CalistirAsync(async () =>
+        return CalistirAsync(async () =>
         {
             var liste = await _api.RezervasyonlariGetirAsync(SeciliGun);
             Rezervasyonlar.Clear();
@@ -54,8 +55,8 @@ public partial class RezervasyonTakvimiViewModel : SayfaViewModel
                     dto.EkipmanAdi,
                     dto.LaboratuvarAdi,
                     dto.KullaniciAdSoyad,
-                    TarihDonusturucu.YerelSaateCevir(dto.BaslangicUtc),
-                    TarihDonusturucu.YerelSaateCevir(dto.BitisUtc),
+                    TarihDonusturucu.YerelSaateCevir(dto.Baslangic),
+                    TarihDonusturucu.YerelSaateCevir(dto.Bitis),
                     dto.Durum));
             }
         });
@@ -110,8 +111,8 @@ public partial class RezervasyonTakvimiViewModel : SayfaViewModel
                     dto.EkipmanAdi,
                     dto.LaboratuvarAdi,
                     dto.KullaniciAdSoyad,
-                    TarihDonusturucu.YerelSaateCevir(dto.BaslangicUtc),
-                    TarihDonusturucu.YerelSaateCevir(dto.BitisUtc),
+                    TarihDonusturucu.YerelSaateCevir(dto.Baslangic),
+                    TarihDonusturucu.YerelSaateCevir(dto.Bitis),
                     dto.Durum));
             }
         }, bilgiyiTemizle: true);

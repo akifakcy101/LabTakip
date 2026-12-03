@@ -1,7 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using LabTakip.Desktop.Models;
 using LabTakip.Desktop.Services;
+using LabTakip.Shared;
+using LabTakip.Shared.Dtos;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LabTakip.Desktop.ViewModels;
@@ -73,11 +74,11 @@ public partial class MainViewModel : ObservableObject
         OturumuKapat(hataMesaji: null);
     }
 
-    private void OnGirisBasarili(GirisYanitiDto kullanici)
+    private void OnGirisBasarili(GirisCevabi yanit)
     {
-        KullaniciAdSoyad = kullanici.AdSoyad;
-        KullaniciRolu = kullanici.Rol;
-        KullanicilarGorunur = kullanici.Rol == Rol.SistemYoneticisi;
+        KullaniciAdSoyad = yanit.Kullanici.AdSoyad;
+        KullaniciRolu = yanit.Kullanici.Rol;
+        KullanicilarGorunur = yanit.Kullanici.Rol == Rol.SistemYoneticisi;
         OturumAcik = true;
 
         SayfaAc("Ekipmanlar");

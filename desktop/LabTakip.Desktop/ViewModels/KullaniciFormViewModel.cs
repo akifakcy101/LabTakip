@@ -1,8 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using LabTakip.Desktop.Models;
 using LabTakip.Desktop.Services;
+using LabTakip.Shared;
+using LabTakip.Shared.Dtos;
 
 namespace LabTakip.Desktop.ViewModels;
 
@@ -72,12 +73,14 @@ public partial class KullaniciFormViewModel : FormViewModel
     [RelayCommand(CanExecute = nameof(MesgulDegil))]
     private Task KaydetAsync() => KaydetGuvenliAsync(async () =>
     {
-        await _api.KullaniciOlusturAsync(new KullaniciOlusturIstegiDto(
-            AdSoyad,
-            OkulNo,
-            Eposta,
-            GeciciParola,
-            Rol));
+        await _api.KullaniciOlusturAsync(new KullaniciOlusturIstegi
+        {
+            AdSoyad = AdSoyad,
+            OkulNo = OkulNo,
+            Eposta = Eposta,
+            GeciciParola = GeciciParola,
+            Rol = Rol
+        });
 
         _kapatildi(true);
     });
