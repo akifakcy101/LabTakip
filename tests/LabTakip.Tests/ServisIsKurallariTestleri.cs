@@ -1,7 +1,9 @@
+using LabTakip.Api.Controllers;
 using LabTakip.Api.Data;
 using LabTakip.Api.Services;
 using LabTakip.Shared.Dtos;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -298,5 +300,53 @@ public class ServisIsKurallariTestleri : IClassFixture<DbFixture>
 
         Assert.Equal(409, sonuc.DurumKodu);
         Assert.Null(sonuc.Rezervasyon);
+    }
+
+    [Fact]
+    public async Task Kullanim_raporu_ekipman_basi_rezervasyon_ve_saat_hesabini_dogru_yapar()
+    {
+        await using var db = new LabTakipDbContext(_fx.Options);
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var (ogrenci, _, _, ekipman) = await OrtamKurAsync(db);
+
+        var bugun = DateTime.UtcNow.Date;
+        db.Rezervasyonlar.AddRange(
+            new Rezervasyon
+            {
+                EkipmanId = ekipman.Id,
+                KullaniciId = ogrenci.Id,
+                Baslangic = bugun.AddDays(-2).AddHours(10),
+                Bitis = bugun.AddDays(-2).AddHours(12),
+                Durum = RezervasyonDurum.IadeEdildi
+            },
+            new Rezervasyon
+            {
+                EkipmanId = ekipman.Id,
+                KullaniciId = ogrenci.Id,
+                Baslangic = bugun.AddHours(14),
+                Bitis = bugun.AddHours(17),
+                Durum = RezervasyonDurum.TeslimAlindi
+            },
+            new Rezervasyon
+            {
+                EkipmanId = ekipman.Id,
+                KullaniciId = ogrenci.Id,
+                Baslangic = bugun.AddDays(-1).AddHours(9),
+                Bitis = bugun.AddDays(-1).AddHours(11),
+                Durum = RezervasyonDurum.IptalEdildi
+            });
+        await db.SaveChangesAsync();
+
+        var controller = new RaporlarController(db);
+        var bas = bugun.AddDays(-5);
+        var bit = bugun.AddDays(1).AddTicks(-1);
+
+        var sonuc = await controller.Kullanim(bas, bit);
+        var ok = Assert.IsType<OkObjectResult>(sonuc.Result);
+        var rapor = Assert.IsType<KullanimRaporuDto>(ok.Value);
+
+        var satir = Assert.Single(rapor.Satirlar, s => s.EkipmanId == ekipman.Id);
+        Assert.Equal(2, satir.RezervasyonSayisi);
+        Assert.Equal(5.0, satir.ToplamKullanimSaati);
     }
 }
