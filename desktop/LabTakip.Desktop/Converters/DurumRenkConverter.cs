@@ -39,7 +39,11 @@ public sealed class DurumRenkConverter : IValueConverter
         ["KullanimDisi"] = "DurumKullanimDisiFirca",
         ["Dusuk"] = "DurumKullanimDisiFirca",
         ["IadeEdildi"] = "DurumKullanimDisiFirca",
-        ["IptalEdildi"] = "DurumKullanimDisiFirca"
+        ["IptalEdildi"] = "DurumKullanimDisiFirca",
+
+        // Ekipman gecmisindeki kayit turu
+        ["Ariza"] = "DurumArizaliFirca",
+        ["Bakim"] = "VurguFirca"
     };
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)

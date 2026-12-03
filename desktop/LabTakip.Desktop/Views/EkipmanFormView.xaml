@@ -1,0 +1,100 @@
+<UserControl x:Class="LabTakip.Desktop.Views.EkipmanFormView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignWidth="404" d:DesignHeight="640">
+
+    <!-- DataContext: EkipmanFormViewModel (sozlesme bolum 4).
+         Sagdan acilan panelin icinde gosterilir. -->
+
+    <!-- Esc = Iptal -->
+    <UserControl.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding IptalCommand}"/>
+    </UserControl.InputBindings>
+
+    <DockPanel>
+        <!-- ===== BASLIK ===== -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <Button DockPanel.Dock="Right" Content="✕" Style="{StaticResource KapatDugmesi}"
+                    VerticalAlignment="Top" Command="{Binding IptalCommand}"/>
+            <TextBlock Text="{Binding Baslik}" Style="{StaticResource SayfaBasligi}" FontSize="20"/>
+        </DockPanel>
+
+        <!-- ===== ALTTAKI DUGMELER ===== -->
+        <StackPanel DockPanel.Dock="Bottom">
+            <ProgressBar Style="{StaticResource YukleniyorCubugu}" Margin="0,0,0,12"
+                         Visibility="{Binding Mesgul, Converter={StaticResource Gorunurluk}}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="İptal" Style="{StaticResource IkincilDugme}" Margin="0,0,8,0"
+                        Command="{Binding IptalCommand}"/>
+                <Button Content="Kaydet" Style="{StaticResource AnaDugme}"
+                        Command="{Binding KaydetCommand}"/>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- ===== ALANLAR =====
+             Her alanin altinda dogrulama hatasina yer kalsin diye Margin alt = 24 -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+            <StackPanel>
+                <Border Style="{StaticResource HataKutusu}"
+                        Visibility="{Binding HataMesaji, Converter={StaticResource Gorunurluk}}">
+                    <TextBlock Text="{Binding HataMesaji}" TextWrapping="Wrap"/>
+                </Border>
+
+                <TextBlock Text="Ekipman adı *" Style="{StaticResource Etiket}"/>
+                <TextBox x:Name="AdKutusu" Margin="0,0,0,24"
+                         Text="{Binding Ad, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <TextBlock Text="Tür *" Style="{StaticResource Etiket}"/>
+                <TextBox Margin="0,0,0,24"
+                         Text="{Binding Tur, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <TextBlock Text="Seri numarası *" Style="{StaticResource Etiket}"/>
+                <TextBox Margin="0,0,0,24"
+                         Text="{Binding SeriNo, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <TextBlock Text="Laboratuvar *" Style="{StaticResource Etiket}"/>
+                <ComboBox Margin="0,0,0,24"
+                          ItemsSource="{Binding Laboratuvarlar}"
+                          SelectedItem="{Binding SeciliLaboratuvar}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Ad}"/>
+                                <TextBlock Text="{Binding Konum, StringFormat=' · {0}'}"
+                                           Foreground="{StaticResource SolukYaziFirca}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <!-- Durum yalnizca duzenlemede degistirilebilir; yeni ekipman "Kullanılabilir" baslar -->
+                <StackPanel Visibility="{Binding DuzenlemeModu, Converter={StaticResource Gorunurluk}}">
+                    <TextBlock Text="Durum" Style="{StaticResource Etiket}"/>
+                    <ComboBox Margin="0,0,0,24"
+                              ItemsSource="{Binding Durumlar}" SelectedItem="{Binding Durum}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"
+                                             Fill="{Binding Converter={StaticResource DurumRenk}}"/>
+                                    <TextBlock Text="{Binding Converter={StaticResource EnumAd}}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
+                <TextBlock Text="Açıklama" Style="{StaticResource Etiket}"/>
+                <TextBox Height="90" Margin="0,0,0,8"
+                         TextWrapping="Wrap" AcceptsReturn="True" VerticalContentAlignment="Top"
+                         VerticalScrollBarVisibility="Auto"
+                         Text="{Binding Aciklama, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <TextBlock Text="* zorunlu alan" FontSize="12" Foreground="{StaticResource SolukYaziFirca}"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

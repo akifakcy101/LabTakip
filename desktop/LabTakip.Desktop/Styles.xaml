@@ -269,6 +269,83 @@
 
 
     <!-- ============================================================
+         SAGDAN ACILAN PANEL (ekle / duzenle / gecmis)
+         Kullanim (sayfanin en ustunde, tum satirlari kaplayacak sekilde):
+           <Grid Style="{StaticResource PanelKatmani}"
+                 Visibility="{Binding Form, Converter={StaticResource Gorunurluk}}">
+               <Border Style="{StaticResource PanelKarartma}"/>
+               <Border Style="{StaticResource YanPanel}">
+                   <ContentControl Content="{Binding Form}"/>
+               </Border>
+           </Grid>
+         ============================================================ -->
+    <!-- Sayfanin kenar boslugunu sifirlayip tum sag alani kaplar -->
+    <Style x:Key="PanelKatmani" TargetType="Grid">
+        <Setter Property="Margin" Value="-32,-28,-32,-24"/>
+    </Style>
+
+    <!-- Panel acikken arkadaki listeyi soluklastirir -->
+    <Style x:Key="PanelKarartma" TargetType="Border">
+        <Setter Property="Background" Value="#6613223A"/>
+    </Style>
+
+    <Style x:Key="YanPanel" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource KartFirca}"/>
+        <Setter Property="Width" Value="460"/>
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+        <Setter Property="Padding" Value="28,24"/>
+        <Setter Property="Effect">
+            <Setter.Value>
+                <DropShadowEffect BlurRadius="24" ShadowDepth="0" Opacity="0.25" Color="#13223A"/>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Panel basligindaki "X" dugmesi -->
+    <Style x:Key="KapatDugmesi" TargetType="Button">
+        <Setter Property="Width" Value="32"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="Foreground" Value="{StaticResource SolukYaziFirca}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="ToolTip" Value="Kapat (Esc)"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="4">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource ZeminKoyuFirca}"/>
+                <Setter Property="Foreground" Value="{StaticResource YaziFirca}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Kutunun ustune yazilan soluk ipucu ("Ara...", "Durum: Tumu") -->
+    <Style x:Key="IpucuYazisi" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource SolukYaziFirca}"/>
+        <Setter Property="Margin" Value="9,0,0,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+    </Style>
+
+    <!-- Liste bosken ortada gorunen yazi -->
+    <Style x:Key="BosListeYazisi" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource SolukYaziFirca}"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="0,40,0,0"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+    </Style>
+
+
+    <!-- ============================================================
          FORM ALANLARI (otomatik uygulanir, Style yazmana gerek yok)
          ============================================================ -->
 
