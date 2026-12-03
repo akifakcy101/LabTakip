@@ -5,5 +5,8 @@
   <Folder Name="/shared/">
     <Project Path="shared/LabTakip.Shared/LabTakip.Shared.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LabTakip.Tests/LabTakip.Tests.csproj" />
+  </Folder>
   <Project Path="desktop/LabTakip.Desktop/LabTakip.Desktop.csproj" />
 </Solution>

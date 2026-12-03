@@ -289,6 +289,11 @@ namespace LabTakip.Api.Migrations
             migrationBuilder.Sql("CREATE EXTENSION IF NOT EXISTS btree_gist;");
             migrationBuilder.Sql("""
                 ALTER TABLE "Rezervasyonlar"
+                ADD CONSTRAINT "CK_Rezervasyon_SaatGecerli"
+                CHECK ("Bitis" > "Baslangic");
+                """);
+            migrationBuilder.Sql("""
+                ALTER TABLE "Rezervasyonlar"
                 ADD CONSTRAINT "CK_Rezervasyon_CakismaYok"
                 EXCLUDE USING gist (
                     "EkipmanId" WITH =,
@@ -304,6 +309,8 @@ namespace LabTakip.Api.Migrations
             migrationBuilder.Sql("""
                 ALTER TABLE "Rezervasyonlar"
                 DROP CONSTRAINT IF EXISTS "CK_Rezervasyon_CakismaYok";
+                ALTER TABLE "Rezervasyonlar"
+                DROP CONSTRAINT IF EXISTS "CK_Rezervasyon_SaatGecerli";
                 """);
 
             migrationBuilder.DropTable(
