@@ -136,6 +136,7 @@
            <Button Content="Kaydet" Style="{StaticResource AnaDugme}"/>
            <Button Content="Iptal"  Style="{StaticResource IkincilDugme}"/>
            <Button Content="Sil"    Style="{StaticResource TehlikeDugme}"/>
+           <Button Content="Kullanıma Aç" Style="{StaticResource BasariDugme}"/>
          ============================================================ -->
     <Style x:Key="AnaDugme" TargetType="Button">
         <Setter Property="Background" Value="{StaticResource VurguFirca}"/>
@@ -192,6 +193,19 @@
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="#A93226"/>
                 <Setter Property="BorderBrush" Value="#A93226"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+
+    <!-- Olumlu ve kalici islemler ("Kullanima Ac") -->
+    <Style x:Key="BasariDugme" TargetType="Button" BasedOn="{StaticResource AnaDugme}">
+        <Setter Property="Background" Value="{StaticResource BasariFirca}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BasariFirca}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="#256528"/>
+                <Setter Property="BorderBrush" Value="#256528"/>
             </Trigger>
         </Style.Triggers>
     </Style>
