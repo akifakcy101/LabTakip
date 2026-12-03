@@ -9,21 +9,26 @@ ER diyagramı, örnek veri ve veritabanı ile ilgili belgeler.
 `LabTakip.Api` Development ortamında başlatıldığında [GelistirmeVeriTohumlayici.cs](../server/LabTakip.Api/Services/GelistirmeVeriTohumlayici.cs) veritabanı boşsa örnek verileri otomatik olarak ekler:
 
 - **1 laboratuvar:** Elektronik Lab 1 (B Blok Kat 2)
-- **20 ekipman:** 16 `Kullanilabilir`, 2 `Arizali`, 2 `Bakimda`
-- **6 kullanıcı** (tüm rollerden en az 1 hesap)
-- **15 rezervasyon:** Geçmiş, bugün ve gelecek tarihli (`Aktif`, `TeslimAlindi`, `IadeEdildi`, `IptalEdildi`)
-- **3 arıza kaydı** ve **2 bakım kaydı**
+- **20 ekipman:** 16 `Kullanilabilir`, 2 `Arizali`, 1 `Bakimda`, 1 `KullanimDisi`
+- **8 kullanıcı:** Tüm rollerden hesaplar (`SistemYoneticisi`, `LabSorumlusu`, 2 `TeknikServis`, `Akademisyen`, 3 `Ogrenci`)
+- **15 rezervasyon:** Bugüne göre UTC tarihli geçmiş (`IadeEdildi`, `IptalEdildi`), bugün (bitişik `10-11` / `11-12` dahil `TeslimAlindi`, `IadeEdildi`, `Aktif`) ve gelecek (`Aktif`, `IptalEdildi`)
+- **3 arıza kaydı:** `Kritik`/`Acik`, `Orta`/`Inceleniyor`, `Dusuk`/`Cozuldu`
+- **2 bakım kaydı:** 1 arızaya bağlı (`ArizaKaydiId` dolu), 1 rutin bakım
 
 ### Test Hesapları
 
+Tüm test hesaplarının parolası ortaktır: **`LabTakip123!`**
+
 | Rol | Ad Soyad | Okul No | E-posta | Parola |
 |-----|----------|---------|---------|--------|
-| `SistemYoneticisi` | Sistem Yoneticisi | — | `admin@labtakip.local` | `Admin123!` |
-| `LabSorumlusu` | Dr. Ahmet Yilmaz | — | `sorumlu@labtakip.local` | `Sorumlu123!` |
-| `TeknikServis` | Mehmet Demir | — | `teknisyen@labtakip.local` | `Teknisyen123!` |
-| `Akademisyen` | Prof. Dr. Ayse Kaya | — | `akademisyen@labtakip.local` | `Akademisyen123!` |
-| `Ogrenci` | Zeynep Aydin | `20230001` | `ogrenci@labtakip.local` | `Ogrenci123!` |
-| `Ogrenci` | Can Ozturk | `20230002` | `ogrenci2@labtakip.local` | `Ogrenci123!` |
+| `SistemYoneticisi` | Sistem Yoneticisi | — | `admin@labtakip.local` | `LabTakip123!` |
+| `LabSorumlusu` | Lab Sorumlusu | — | `sorumlu@labtakip.local` | `LabTakip123!` |
+| `TeknikServis` | Teknik Servis 1 | — | `teknik1@labtakip.local` | `LabTakip123!` |
+| `TeknikServis` | Teknik Servis 2 | — | `teknik2@labtakip.local` | `LabTakip123!` |
+| `Akademisyen` | Ornek Akademisyen | — | `akademisyen@labtakip.local` | `LabTakip123!` |
+| `Ogrenci` | Ornek Ogrenci 1 | `20230001` | `ogrenci1@labtakip.local` | `LabTakip123!` |
+| `Ogrenci` | Ornek Ogrenci 2 | `20230002` | `ogrenci2@labtakip.local` | `LabTakip123!` |
+| `Ogrenci` | Ornek Ogrenci 3 | `20230003` | `ogrenci3@labtakip.local` | `LabTakip123!` |
 
 ## Veritabanını Sıfırlama Adımları
 
