@@ -1,0 +1,100 @@
+<UserControl x:Class="LabTakip.Desktop.Views.BakimFormView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             Focusable="True" FocusVisualStyle="{x:Null}"
+             d:DesignWidth="404" d:DesignHeight="640">
+
+    <!-- DataContext: BakimFormViewModel (sozlesme bolum 7).
+         Hem Arizalar hem Bakimlar sayfasinda sagdan acilan panelde kullanilir. -->
+
+    <UserControl.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding IptalCommand}"/>
+    </UserControl.InputBindings>
+
+    <DockPanel>
+        <!-- ===== BASLIK ===== -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <Button DockPanel.Dock="Right" Content="✕" Style="{StaticResource KapatDugmesi}"
+                    VerticalAlignment="Top" Command="{Binding IptalCommand}"/>
+            <StackPanel>
+                <TextBlock Text="Bakım Planla" Style="{StaticResource SayfaBasligi}" FontSize="20"/>
+                <TextBlock Text="Ekipman planlanınca &quot;Bakımda&quot; durumuna geçer."
+                           Style="{StaticResource SayfaAltBasligi}" Margin="0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- ===== ALTTAKI DUGMELER ===== -->
+        <StackPanel DockPanel.Dock="Bottom">
+            <ProgressBar Style="{StaticResource YukleniyorCubugu}" Margin="0,0,0,12"
+                         Visibility="{Binding Mesgul, Converter={StaticResource Gorunurluk}}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="İptal" Style="{StaticResource IkincilDugme}" Margin="0,0,8,0"
+                        Command="{Binding IptalCommand}"/>
+                <Button Content="Planla" Style="{StaticResource AnaDugme}"
+                        Command="{Binding KaydetCommand}"/>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- ===== ALANLAR ===== -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+            <StackPanel>
+                <Border Style="{StaticResource HataKutusu}"
+                        Visibility="{Binding HataMesaji, Converter={StaticResource Gorunurluk}}">
+                    <TextBlock Text="{Binding HataMesaji}" TextWrapping="Wrap"/>
+                </Border>
+
+                <!-- Arizadan acildiysa hangi ariza icin oldugu -->
+                <Border Background="{StaticResource VurguAcikFirca}" CornerRadius="4" Padding="12,8" Margin="0,0,0,16"
+                        Visibility="{Binding IlgiliArizaId, Converter={StaticResource Gorunurluk}}">
+                    <TextBlock Foreground="{StaticResource VurguKoyuFirca}" TextWrapping="Wrap"
+                               Text="{Binding IlgiliArizaId, StringFormat='Bu bakım #{0} numaralı arıza için planlanıyor.'}"/>
+                </Border>
+
+                <TextBlock Text="Ekipman *" Style="{StaticResource Etiket}"/>
+                <ComboBox Margin="0,0,0,24"
+                          ItemsSource="{Binding Ekipmanlar}" SelectedItem="{Binding SeciliEkipman}">
+                    <!-- Arizadan acildiysa ekipman degistirilemez -->
+                    <ComboBox.Style>
+                        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                            <Setter Property="IsEnabled" Value="False"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IlgiliArizaId}" Value="{x:Null}">
+                                    <Setter Property="IsEnabled" Value="True"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ComboBox.Style>
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"
+                                         Fill="{Binding Durum, Converter={StaticResource DurumRenk}}"/>
+                                <TextBlock Text="{Binding Ad}"/>
+                                <TextBlock Text="{Binding LaboratuvarAdi, StringFormat=' · {0}'}"
+                                           Foreground="{StaticResource SolukYaziFirca}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <TextBlock Text="Teknisyen *" Style="{StaticResource Etiket}"/>
+                <ComboBox Margin="0,0,0,24" DisplayMemberPath="AdSoyad"
+                          ItemsSource="{Binding Teknisyenler}" SelectedItem="{Binding SeciliTeknisyen}"/>
+
+                <TextBlock Text="Planlanan tarih *" Style="{StaticResource Etiket}"/>
+                <DatePicker Margin="0,0,0,24" SelectedDate="{Binding PlanlananTarih}"/>
+
+                <TextBlock Text="Not" Style="{StaticResource Etiket}"/>
+                <TextBox Height="90" Margin="0,0,0,8"
+                         TextWrapping="Wrap" AcceptsReturn="True" VerticalContentAlignment="Top"
+                         VerticalScrollBarVisibility="Auto"
+                         Text="{Binding Not, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <TextBlock Text="* zorunlu alan" FontSize="12" Foreground="{StaticResource SolukYaziFirca}"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

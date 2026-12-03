@@ -1,12 +1,254 @@
 <UserControl x:Class="LabTakip.Desktop.Views.ArizaListesiView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:LabTakip.Desktop.ViewModels"
+             xmlns:views="clr-namespace:LabTakip.Desktop.Views"
+             mc:Ignorable="d"
+             d:DesignWidth="940" d:DesignHeight="660">
 
-    <!-- GECICI EKRAN: bu sayfa henuz tasarlanmadi.
-         Gercek tasarim yapilinca bu dosyanin icerigi degisecek. -->
+    <!-- DataContext: ArizaListesiViewModel (sozlesme bolum 5).
+         Solda liste, sagda secili arizanin ayrintisi. -->
 
-    <StackPanel>
-        <TextBlock Text="Arızalar" Style="{StaticResource SayfaBasligi}"/>
-        <TextBlock Text="Bu sayfa hazırlanıyor." Style="{StaticResource SayfaAltBasligi}"/>
-    </StackPanel>
+    <UserControl.Resources>
+        <DataTemplate DataType="{x:Type vm:BakimFormViewModel}">
+            <views:BakimFormView/>
+        </DataTemplate>
+
+        <!-- Oncelik rozeti: renkli zemin + beyaz yazi -->
+        <DataTemplate x:Key="OncelikRozeti">
+            <Border CornerRadius="10" Padding="9,1" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    Background="{Binding Converter={StaticResource DurumRenk}}">
+                <TextBlock Text="{Binding Converter={StaticResource EnumAd}}"
+                           Foreground="White" FontSize="12" FontWeight="SemiBold"/>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>  <!-- 0 baslik -->
+            <RowDefinition Height="Auto"/>  <!-- 1 suzgecler -->
+            <RowDefinition Height="Auto"/>  <!-- 2 mesajlar -->
+            <RowDefinition Height="Auto"/>  <!-- 3 yukleniyor -->
+            <RowDefinition Height="*"/>     <!-- 4 liste + ayrinti -->
+        </Grid.RowDefinitions>
+
+        <!-- ===================== 0. BASLIK ===================== -->
+        <DockPanel Grid.Row="0">
+            <Button DockPanel.Dock="Right" VerticalAlignment="Top" Content="Yenile"
+                    Style="{StaticResource IkincilDugme}" Command="{Binding YenileCommand}"/>
+            <StackPanel>
+                <TextBlock Text="Arızalar" Style="{StaticResource SayfaBasligi}"/>
+                <TextBlock Text="Bildirilen arızaları inceleyin, önceliklendirin ve bakım planlayın."
+                           Style="{StaticResource SayfaAltBasligi}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- ===================== 1. SUZGECLER ===================== -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+            <Grid Width="180" Margin="0,0,8,0">
+                <ComboBox ItemsSource="{Binding DurumSecenekleri}" SelectedItem="{Binding DurumFiltresi}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Converter={StaticResource EnumAd}}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Text="Durum: Tümü" Style="{StaticResource IpucuYazisi}"
+                           Visibility="{Binding DurumFiltresi, Converter={StaticResource Gorunurluk}, ConverterParameter=Ters}"/>
+            </Grid>
+
+            <Grid Width="180" Margin="0,0,8,0">
+                <ComboBox ItemsSource="{Binding OncelikSecenekleri}" SelectedItem="{Binding OncelikFiltresi}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Converter={StaticResource EnumAd}}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Text="Öncelik: Tümü" Style="{StaticResource IpucuYazisi}"
+                           Visibility="{Binding OncelikFiltresi, Converter={StaticResource Gorunurluk}, ConverterParameter=Ters}"/>
+            </Grid>
+
+            <Button Content="Temizle" Style="{StaticResource IkincilDugme}" MinWidth="70"
+                    Command="{Binding FiltreyiTemizleCommand}"/>
+        </StackPanel>
+
+        <!-- ===================== 2. MESAJLAR ===================== -->
+        <StackPanel Grid.Row="2">
+            <Border Style="{StaticResource HataKutusu}"
+                    Visibility="{Binding HataMesaji, Converter={StaticResource Gorunurluk}}">
+                <TextBlock Text="{Binding HataMesaji}" TextWrapping="Wrap"/>
+            </Border>
+            <Border Style="{StaticResource BasariKutusu}"
+                    Visibility="{Binding BilgiMesaji, Converter={StaticResource Gorunurluk}}">
+                <TextBlock Text="{Binding BilgiMesaji}" TextWrapping="Wrap"/>
+            </Border>
+        </StackPanel>
+
+        <!-- ===================== 3. YUKLENIYOR ===================== -->
+        <ProgressBar Grid.Row="3" Style="{StaticResource YukleniyorCubugu}" Margin="0,0,0,4"
+                     Visibility="{Binding Mesgul, Converter={StaticResource Gorunurluk}}"/>
+
+        <!-- ===================== 4. LISTE + AYRINTI ===================== -->
+        <Grid Grid.Row="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="340"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ~~~~~ LISTE ~~~~~ -->
+            <Grid Grid.Column="0">
+                <DataGrid ItemsSource="{Binding Arizalar}" SelectedItem="{Binding SeciliAriza}">
+
+                    <!-- Cozulmus arizalar soluk gorunur -->
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Durum}" Value="Cozuldu">
+                                    <Setter Property="Foreground" Value="{StaticResource SolukYaziFirca}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Öncelik" Width="95" SortMemberPath="Oncelik">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ContentPresenter Content="{Binding Oncelik}"
+                                                      ContentTemplate="{StaticResource OncelikRozeti}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTextColumn Header="Ekipman" Binding="{Binding EkipmanAdi}" Width="1.6*"/>
+                        <DataGridTextColumn Header="Laboratuvar" Binding="{Binding LaboratuvarAdi}" Width="1.2*"/>
+                        <DataGridTextColumn Header="Bildirim" Width="125" SortMemberPath="BildirimTarihi"
+                                            Binding="{Binding BildirimTarihi, StringFormat='{}{0:dd.MM.yyyy HH:mm}'}"/>
+
+                        <DataGridTemplateColumn Header="Durum" Width="125" SortMemberPath="Durum">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Ellipse Width="8" Height="8" Margin="0,0,8,0"
+                                                 Fill="{Binding Durum, Converter={StaticResource DurumRenk}}"/>
+                                        <TextBlock Text="{Binding Durum, Converter={StaticResource EnumAd}}"
+                                                   Foreground="{Binding Durum, Converter={StaticResource DurumRenk}}"
+                                                   FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock Text="Bu ölçütlere uyan arıza kaydı yok." Style="{StaticResource BosListeYazisi}"
+                           Visibility="{Binding Arizalar.Count, Converter={StaticResource Gorunurluk}, ConverterParameter=Ters}"/>
+            </Grid>
+
+            <!-- ~~~~~ AYRINTI ~~~~~ -->
+            <Border Grid.Column="1" Style="{StaticResource Kart}" Margin="16,0,0,0" Padding="20">
+                <Grid>
+                    <!-- Secim yokken -->
+                    <TextBlock Text="Ayrıntıları görmek için listeden bir arıza seçin."
+                               Style="{StaticResource BosListeYazisi}" Margin="0" TextWrapping="Wrap" TextAlignment="Center"
+                               Visibility="{Binding SeciliAriza, Converter={StaticResource Gorunurluk}, ConverterParameter=Ters}"/>
+
+                    <!-- Secim varken -->
+                    <DockPanel Visibility="{Binding SeciliAriza, Converter={StaticResource Gorunurluk}}">
+
+                        <!-- Islemler (altta sabit) -->
+                        <StackPanel DockPanel.Dock="Bottom">
+                            <TextBlock Text="Durum" Style="{StaticResource Etiket}"/>
+                            <ComboBox Margin="0,0,0,12"
+                                      ItemsSource="{Binding DurumSecenekleri}" SelectedItem="{Binding DuzenlenenDurum}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                     Fill="{Binding Converter={StaticResource DurumRenk}}"/>
+                                            <TextBlock Text="{Binding Converter={StaticResource EnumAd}}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+
+                            <TextBlock Text="Öncelik" Style="{StaticResource Etiket}"/>
+                            <ComboBox Margin="0,0,0,16"
+                                      ItemsSource="{Binding OncelikSecenekleri}" SelectedItem="{Binding DuzenlenenOncelik}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource OncelikRozeti}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+
+                            <Button Content="Değişiklikleri Kaydet" Style="{StaticResource AnaDugme}" Margin="0,0,0,8"
+                                    Command="{Binding ArizaGuncelleCommand}"/>
+                            <Button Content="Bakım Planla" Style="{StaticResource IkincilDugme}"
+                                    Command="{Binding BakimPlanlaCommand}"
+                                    ToolTip="Çözülmüş arızalar için bakım planlanamaz."/>
+                        </StackPanel>
+
+                        <!-- Bilgiler (ust kisim, kayar) -->
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,0,16">
+                            <StackPanel>
+                                <ContentPresenter Content="{Binding SeciliAriza.Oncelik}" Margin="0,0,0,8"
+                                                  ContentTemplate="{StaticResource OncelikRozeti}"/>
+                                <TextBlock Text="{Binding SeciliAriza.EkipmanAdi}" FontSize="18" FontWeight="SemiBold"
+                                           Foreground="{StaticResource LacivertFirca}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding SeciliAriza.LaboratuvarAdi}"
+                                           Foreground="{StaticResource SolukYaziFirca}" Margin="0,2,0,14"/>
+
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition/>
+                                        <RowDefinition/>
+                                        <RowDefinition/>
+                                    </Grid.RowDefinitions>
+                                    <Grid.Resources>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Margin" Value="0,0,12,6"/>
+                                        </Style>
+                                    </Grid.Resources>
+
+                                    <TextBlock Grid.Row="0" Text="Arıza No" Foreground="{StaticResource SolukYaziFirca}"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SeciliAriza.Id, StringFormat='#{0}'}"/>
+
+                                    <TextBlock Grid.Row="1" Text="Bildiren" Foreground="{StaticResource SolukYaziFirca}"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SeciliAriza.BildirenAdSoyad}"
+                                               TextWrapping="Wrap"/>
+
+                                    <TextBlock Grid.Row="2" Text="Tarih" Foreground="{StaticResource SolukYaziFirca}"/>
+                                    <TextBlock Grid.Row="2" Grid.Column="1"
+                                               Text="{Binding SeciliAriza.BildirimTarihi, StringFormat='{}{0:dd.MM.yyyy HH:mm}'}"/>
+                                </Grid>
+
+                                <TextBlock Text="Açıklama" Style="{StaticResource Etiket}"/>
+                                <Border Background="{StaticResource ZeminFirca}" CornerRadius="4" Padding="10,8">
+                                    <TextBlock Text="{Binding SeciliAriza.Aciklama}" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ===================== SAG PANEL: BAKIM PLANLA ===================== -->
+        <Grid Grid.RowSpan="5" Style="{StaticResource PanelKatmani}"
+              Visibility="{Binding BakimFormu, Converter={StaticResource Gorunurluk}}">
+            <Border Style="{StaticResource PanelKarartma}"/>
+            <Border Style="{StaticResource YanPanel}">
+                <ContentControl Content="{Binding BakimFormu}"/>
+            </Border>
+        </Grid>
+    </Grid>
 </UserControl>
