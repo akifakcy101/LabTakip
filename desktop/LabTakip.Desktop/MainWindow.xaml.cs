@@ -1,24 +1,38 @@
-﻿using System.Text;
+using System.ComponentModel;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using LabTakip.Desktop.ViewModels;
 
-namespace LabTakip.Desktop
+namespace LabTakip.Desktop;
+
+/// <summary>
+/// Is mantigi yok. Yalnizca her yeni oturumda sol menudeki secimi
+/// "Ekipmanlar"a geri alir (giris sonrasi ilk acilan sayfa odur).
+/// </summary>
+public partial class MainWindow : Window
 {
-    /// <summary>
-    /// Interaction logic for MainWindow.xaml
-    /// </summary>
-    public partial class MainWindow : Window
+    public MainWindow()
     {
-        public MainWindow()
+        InitializeComponent();
+        DataContextChanged += (_, e) =>
         {
-            InitializeComponent();
+            if (e.OldValue is INotifyPropertyChanged eski)
+            {
+                eski.PropertyChanged -= ViewModel_PropertyChanged;
+            }
+
+            if (e.NewValue is INotifyPropertyChanged yeni)
+            {
+                yeni.PropertyChanged += ViewModel_PropertyChanged;
+            }
+        };
+    }
+
+    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.OturumAcik)
+            && sender is MainViewModel { OturumAcik: true })
+        {
+            EkipmanlarMenusu.IsChecked = true;
         }
     }
 }

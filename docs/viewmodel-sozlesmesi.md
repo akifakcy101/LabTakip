@@ -1,6 +1,7 @@
 # ViewModel Sözleşmesi (Masaüstü)
 
-> **Durum: TASLAK.** Akif hazırladı; açık sorular karara bağlandı (en alttaki tablo). Yavuz Selim'in onayını bekliyor.
+> **Durum: KESİN (sürüm 1, 3 Aralık 2026).** Akif ve Yavuz Selim onayladı.
+> Bir isim değişecekse önce bu dosya güncellenir ve diğer tarafa haber verilir, sonra kod değişir.
 > Kesinleşince ekranlar (Akif) ve ViewModel'ler (Yavuz Selim) bu isimlere göre yazılır.
 > Bir isim değişecekse önce bu dosya güncellenir, sonra kod.
 
@@ -14,6 +15,8 @@
 - **Enum'lar** veri modelindeki isimlerle birebir aynıdır (`EkipmanDurum.Arizali`). Ekranda "Arızalı" gibi gösterilmesi Akif'in converter'ının işidir.
 - **Bir komut o an çalışamıyorsa** (ör. seçili satır yok) ViewModel bunu `CanExecute` ile bildirir; düğme kendiliğinden pasif olur. Ekranda ayrıca `IsEnabled` bağlanmaz.
 - **Sayfa açılınca** verisini ViewModel kendisi yükler. Ekranda `Loaded` olayı kullanılmaz.
+- **Herhangi bir istekte 401 gelirse** (token süresi doldu) oturum kapanır ve giriş ekranına dönülür (`MainViewModel.OturumAcik` = `false`).
+- Sunucuyla konuşan tek kapı `IApiIstemcisi` arayüzüdür. Gerçeği `ApiIstemcisi`, sahte veri döndüreni `SahteApiIstemcisi`; aralarındaki geçiş `App.xaml.cs`'de tek satırdır.
 
 ### Her sayfa ViewModel'inde bulunanlar
 
@@ -40,6 +43,7 @@ Uygulamada **tek pencere** vardır: `MainWindow`. Giriş ekranı da formlar da b
   - Form ViewModel'inde `KaydetCommand` ve `IptalCommand` bulunur. Kayıt başarılı olunca ya da iptal edilince sayfa ViewModel'i özelliği `null` yapar ve gerekiyorsa listeyi yeniler. (Formun sayfaya nasıl haber vereceği Yavuz Selim'in kararıdır: olay, geri çağırma, vb.)
   - Akif, paneli `ContentControl` + `DataTemplate` ile form ViewModel'inin türüne göre gösterir.
 - Form ViewModel'leri `ObservableValidator`'dan türer. Zorunlu alan hataları `INotifyDataErrorInfo` ile gelir; Akif bunları alanın altında kırmızı yazıyla gösterir.
+- **Tüm form ViewModel'lerinde ve `EkipmanGecmisiViewModel`'de de `Mesgul` ve `HataMesaji` bulunur** (ortak `FormViewModel` taban sınıfı). Kaydet'e basıldığında doğrulama hatası varsa `HataMesaji` = "Lütfen zorunlu alanları geçerli şekilde doldurun."
 
 ### Onay soruları ve dosya seçme (karar)
 
@@ -104,13 +108,14 @@ Giriş başarılı olunca `AktifSayfa` = Ekipmanlar.
 |---|---|---|
 | `Ekipmanlar` | `ObservableCollection<EkipmanSatiri>` | |
 | `AramaMetni` | `string` | Ad, tür veya seri no'da arar. |
-| `Durumlar` | `IReadOnlyList<EkipmanDurum>` | Durum süzgeci ComboBox'ının seçenekleri. |
+| `Durumlar` | `IReadOnlyList<EkipmanDurum?>` | Durum süzgeci ComboBox'ının seçenekleri. **İlk eleman `null`** (ekranda "Tümü" yazar), sonra tüm durumlar. |
 | `SeciliDurum` | `EkipmanDurum?` | `null` = tümü. Değişince liste kendiliğinden süzülür. |
 | `SeciliEkipman` | `EkipmanSatiri?` | DataGrid'de seçili satır. |
 | `Form` | `EkipmanFormViewModel?` | Dolu ise ekle/düzenle paneli açık. |
 | `Gecmis` | `EkipmanGecmisiViewModel?` | Dolu ise geçmiş paneli açık. |
+| `IceAktarmaHatalari` | `ObservableCollection<string>` | Excel'den içe aktarmada atlanan satırlar ("Satır 7: Seri no boş"). Boşsa liste gizlenir. |
 
-**`EkipmanSatiri`:** `Id`, `Ad`, `Tur`, `SeriNo`, `LaboratuvarAdi`, `Durum` (`EkipmanDurum`), `Aciklama`
+**`EkipmanSatiri`:** `Id`, `LaboratuvarId`, `Ad`, `Tur`, `SeriNo`, `LaboratuvarAdi`, `Durum` (`EkipmanDurum`), `Aciklama`
 
 | Komut | Açıklama |
 |---|---|
@@ -118,7 +123,7 @@ Giriş başarılı olunca `AktifSayfa` = Ekipmanlar.
 | `YeniEkleCommand` | `Form`'a boş bir form koyar. |
 | `DuzenleCommand` | `Form`'a seçili ekipmanla dolu bir form koyar. Seçim yoksa pasif. Satıra çift tıklayınca da çalışır. |
 | `GecmisGosterCommand` | `Gecmis`'i seçili ekipmanın geçmişiyle doldurur. Seçim yoksa pasif. |
-| `IceAktarCommand` | `IDiyalogServisi.DosyaSec` ile Excel dosyası seçtirir ve toplu ekler (`POST /api/ekipmanlar/ice-aktar`). Sonucu `BilgiMesaji`'na yazar ("12 ekipman eklendi"). |
+| `IceAktarCommand` | `IDiyalogServisi.DosyaSec` ile Excel dosyası seçtirir ve toplu ekler (`POST /api/ekipmanlar/ice-aktar`). Sonucu `BilgiMesaji`'na ("12 ekipman eklendi, 2 satır atlandı"), atlanan satırları `IceAktarmaHatalari`'na yazar. Sütunlar: Ad, Tur, SeriNo, Laboratuvar. |
 
 ### Ekipman geçmişi paneli · `EkipmanGecmisiViewModel` ↔ `EkipmanGecmisiView`
 
@@ -166,8 +171,10 @@ Solda liste, sağda seçili arızanın ayrıntısı.
 | Özellik | Tür | Açıklama |
 |---|---|---|
 | `Arizalar` | `ObservableCollection<ArizaSatiri>` | |
-| `DurumSecenekleri` | `IReadOnlyList<ArizaDurum>` | |
-| `OncelikSecenekleri` | `IReadOnlyList<ArizaOncelik>` | |
+| `DurumFiltreSecenekleri` | `IReadOnlyList<ArizaDurum?>` | Durum süzgeci. İlk eleman `null` ("Tümü"). |
+| `OncelikFiltreSecenekleri` | `IReadOnlyList<ArizaOncelik?>` | Öncelik süzgeci. İlk eleman `null` ("Tümü"). |
+| `DurumSecenekleri` | `IReadOnlyList<ArizaDurum>` | Ayrıntı panelinde durum değiştirmek için. |
+| `OncelikSecenekleri` | `IReadOnlyList<ArizaOncelik>` | Ayrıntı panelinde öncelik değiştirmek için. |
 | `DurumFiltresi` | `ArizaDurum?` | `null` = tümü. Değişince liste süzülür. |
 | `OncelikFiltresi` | `ArizaOncelik?` | `null` = tümü. Değişince liste süzülür. |
 | `SeciliAriza` | `ArizaSatiri?` | Ayrıntı paneli buna bağlanır. Seçim yoksa panel gizlenir. |
@@ -245,7 +252,7 @@ Yalnızca `SistemYoneticisi` görür.
 | Özellik | Tür | Açıklama |
 |---|---|---|
 | `Kullanicilar` | `ObservableCollection<KullaniciSatiri>` | |
-| `AramaMetni` | `string` | Ad, e-posta veya okul no'da arar. |
+| `AramaMetni` | `string` | Ad, e-posta veya okul no'da arar. Yazdıkça liste kendiliğinden süzülür. |
 | `SeciliKullanici` | `KullaniciSatiri?` | |
 | `Roller` | `IReadOnlyList<Rol>` | |
 | `DuzenlenenRol` | `Rol` | Seçili kullanıcının rolünü değiştirmek için. |
@@ -257,6 +264,7 @@ Yalnızca `SistemYoneticisi` görür.
 | Komut | Açıklama |
 |---|---|
 | `YeniEkleCommand` | `Form`'a boş bir kullanıcı formu koyar. |
+| `AraCommand` | Aramayı elle tetikler (isteğe bağlı düğme). |
 | `DegisiklikleriKaydetCommand` | `PUT /api/kullanicilar/{id}` |
 
 ## 10. Kullanıcı formu · `KullaniciFormViewModel` ↔ `KullaniciFormView` (panel)
@@ -303,3 +311,4 @@ Yalnızca `SistemYoneticisi` görür.
 | Onay ve dosya diyalogları | `IDiyalogServisi` arayüzü; ViewModel'de WPF diyalog sınıfı yok. Hatalar diyalogla değil `HataMesaji` ile gösterilir. |
 | Tarihler | API ↔ UTC. ViewModel'deki tüm tarihler yerel saat; çevirme API cevabı dönüştürülürken yapılır. |
 | Sayfa ilk açılışı | Giriş başarılı → Ekipmanlar. |
+| Süzgeçlerde "Tümü" | Süzgeç listelerinin ilk elemanı `null`; ekranda converter "Tümü" yazar. Düzenleme ComboBox'ları ayrı, `null` içermeyen listeler kullanır. |

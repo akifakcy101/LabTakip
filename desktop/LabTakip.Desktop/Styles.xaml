@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:conv="clr-namespace:LabTakip.Desktop.Converters">
 
     <!-- ============================================================
          RENKLER
@@ -33,8 +34,16 @@
     <SolidColorBrush x:Key="DurumKullanimDisiFirca"   Color="#757575"/>
     <SolidColorBrush x:Key="ArizaliSatirFirca"        Color="#FDECEA"/>
 
-    <!-- Hazir converter -->
+    <!-- ============================================================
+         CONVERTER'LAR (Converters/ klasoru)
+           EnumAd      : Arizali -> "Arızalı", LabSorumlusu -> "Lab Sorumlusu"
+           DurumRenk   : durum/oncelik -> renk
+           Gorunurluk  : dolu ise goster, bos ise gizle (ConverterParameter=Ters tersini yapar)
+         ============================================================ -->
     <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+    <conv:EnumGorunenAdConverter x:Key="EnumAd"/>
+    <conv:DurumRenkConverter x:Key="DurumRenk"/>
+    <conv:GorunurlukConverter x:Key="Gorunurluk"/>
 
 
     <!-- ============================================================
@@ -106,6 +115,18 @@
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="6"/>
         <Setter Property="Padding" Value="16"/>
+    </Style>
+
+
+    <!-- Istek surerken gorunen ince cubuk.
+         Kullanim: <ProgressBar Style="{StaticResource YukleniyorCubugu}"
+                                Visibility="{Binding Mesgul, Converter={StaticResource Gorunurluk}}"/> -->
+    <Style x:Key="YukleniyorCubugu" TargetType="ProgressBar">
+        <Setter Property="IsIndeterminate" Value="True"/>
+        <Setter Property="Height" Value="3"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource VurguFirca}"/>
     </Style>
 
 
