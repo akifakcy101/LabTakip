@@ -275,4 +275,28 @@ public class ServisIsKurallariTestleri : IClassFixture<DbFixture>
             await db.Kullanicilar.Where(k => k.Id == ogrenci.Id || k.Id == teknisyen.Id).ExecuteDeleteAsync();
         }
     }
+
+    [Fact]
+    public async Task Arizali_ekipmana_rezervasyon_reddedilir()
+    {
+        await using var db = new LabTakipDbContext(_fx.Options);
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var (ogrenci, _, _, ekipman) = await OrtamKurAsync(db);
+
+        await db.Ekipmanlar
+            .Where(e => e.Id == ekipman.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.Durum, EkipmanDurum.Arizali));
+
+        var servis = new RezervasyonServisi(db);
+        var bas = DateTime.UtcNow.Date.AddDays(3).AddHours(14);
+        var sonuc = await servis.OlusturAsync(ogrenci.Id, new RezervasyonOlusturIstegi
+        {
+            EkipmanId = ekipman.Id,
+            Baslangic = bas,
+            Bitis = bas.AddHours(2)
+        });
+
+        Assert.Equal(409, sonuc.DurumKodu);
+        Assert.Null(sonuc.Rezervasyon);
+    }
 }

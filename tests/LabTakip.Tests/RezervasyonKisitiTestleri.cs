@@ -120,4 +120,20 @@ public class RezervasyonKisitiTestleri : IClassFixture<DbFixture>
         var pg = Assert.IsType<PostgresException>(hata.InnerException);
         Assert.Equal(PostgresErrorCodes.CheckViolation, pg.SqlState);
     }
+
+    [Fact]
+    public async Task Teslim_alinmis_rezervasyonla_cakisan_reddedilir()
+    {
+        await using var db = new LabTakipDbContext(_fx.Options);
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var (e, k) = await TohumlaAsync(db);
+
+        db.Rezervasyonlar.Add(Yeni(e, k, 10, 11, RezervasyonDurum.TeslimAlindi));
+        await db.SaveChangesAsync();
+
+        db.Rezervasyonlar.Add(Yeni(e, k, 10, 12, RezervasyonDurum.Aktif));
+        var hata = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        var pg = Assert.IsType<PostgresException>(hata.InnerException);
+        Assert.Equal(PostgresErrorCodes.ExclusionViolation, pg.SqlState);
+    }
 }

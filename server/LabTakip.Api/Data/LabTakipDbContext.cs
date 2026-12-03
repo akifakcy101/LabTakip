@@ -41,6 +41,7 @@ public class LabTakipDbContext : DbContext
             e.Property(x => x.Ad).IsRequired().HasMaxLength(150);
             e.Property(x => x.Tur).IsRequired().HasMaxLength(100);
             e.Property(x => x.SeriNo).IsRequired().HasMaxLength(100);
+            e.HasIndex(x => x.SeriNo).IsUnique();
             e.Property(x => x.Aciklama).HasMaxLength(1000);
             e.Property(x => x.Durum).HasConversion<string>().HasMaxLength(30);
             e.HasOne(x => x.Laboratuvar).WithMany(l => l.Ekipmanlar)

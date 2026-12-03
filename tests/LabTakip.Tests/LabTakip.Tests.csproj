@@ -19,10 +19,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\..\server\LabTakip.Api\Data\RezervasyonKisitiTestleri.cs" Link="RezervasyonKisitiTestleri.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\..\server\LabTakip.Api\LabTakip.Api.csproj" />
     <ProjectReference Include="..\..\shared\LabTakip.Shared\LabTakip.Shared.csproj" />
   </ItemGroup>

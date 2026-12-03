@@ -202,6 +202,9 @@ namespace LabTakip.Api.Migrations
 
                     b.HasIndex("LaboratuvarId");
 
+                    b.HasIndex("SeriNo")
+                        .IsUnique();
+
                     b.ToTable("Ekipmanlar");
                 });
 
