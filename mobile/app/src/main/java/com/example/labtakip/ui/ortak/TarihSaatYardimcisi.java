@@ -16,6 +16,7 @@ public final class TarihSaatYardimcisi {
     private static final String GUN_ISO_FORMAT = "yyyy-MM-dd";
     private static final String GUN_GORUNUM_FORMAT = "dd.MM.yyyy";
     private static final String SAAT_GORUNUM_FORMAT = "HH:mm";
+    private static final String TARIH_SAAT_GORUNUM_FORMAT = "dd.MM.yyyy HH:mm";
 
     private TarihSaatYardimcisi() {
     }
@@ -49,6 +50,14 @@ public final class TarihSaatYardimcisi {
     }
 
     public static String utcIsoToYerelSaat(String utcIso) {
+        return utcIsoFormatla(utcIso, SAAT_GORUNUM_FORMAT);
+    }
+
+    public static String utcIsoToYerelTarihSaat(String utcIso) {
+        return utcIsoFormatla(utcIso, TARIH_SAAT_GORUNUM_FORMAT);
+    }
+
+    private static String utcIsoFormatla(String utcIso, String ciktiFormati) {
         if (utcIso == null || utcIso.trim().isEmpty()) {
             return "";
         }
@@ -59,7 +68,7 @@ public final class TarihSaatYardimcisi {
             if (tarih == null) {
                 return utcIso;
             }
-            SimpleDateFormat cikti = new SimpleDateFormat(SAAT_GORUNUM_FORMAT, Locale.getDefault());
+            SimpleDateFormat cikti = new SimpleDateFormat(ciktiFormati, Locale.getDefault());
             cikti.setTimeZone(TimeZone.getDefault());
             return cikti.format(tarih);
         } catch (ParseException e) {

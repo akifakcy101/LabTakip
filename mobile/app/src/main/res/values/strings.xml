@@ -44,4 +44,27 @@
     <string name="ekipman_musait_degil">Bu ekipman şu anda kullanılabilir durumda değil, rezervasyon yapılamaz.</string>
     <string name="saat_araligi_format">%1$s - %2$s</string>
     <string name="saat_seciniz_hata">Lütfen başlangıç ve bitiş saatlerini seçin.</string>
+
+    <!-- Rezervasyonlarim -->
+    <string name="rezervasyon_liste_bos">Henüz rezervasyonunuz bulunmuyor.</string>
+    <string name="teslim_al">Teslim Al</string>
+    <string name="iade_et">İade Et</string>
+    <string name="iptal_et">İptal Et</string>
+    <string name="rezervasyon_durum_aktif">Aktif</string>
+    <string name="rezervasyon_durum_teslim_alindi">Teslim Alındı</string>
+    <string name="rezervasyon_durum_iade_edildi">İade Edildi</string>
+    <string name="rezervasyon_durum_iptal_edildi">İptal Edildi</string>
+
+    <!-- Ariza Bildir -->
+    <string name="ariza_ekipman_sec">Ekipman Seçin</string>
+    <string name="ariza_oncelik_baslik">Öncelik</string>
+    <string name="oncelik_dusuk">Düşük</string>
+    <string name="oncelik_orta">Orta</string>
+    <string name="oncelik_kritik">Kritik</string>
+    <string name="ariza_aciklama_ipucu">Arıza açıklaması</string>
+    <string name="ariza_gonder">Arıza Bildir</string>
+    <string name="ariza_alan_hata">Lütfen ekipman seçin ve açıklama yazın.</string>
+
+    <!-- Bildirimler -->
+    <string name="bildirim_liste_bos">Henüz bildiriminiz bulunmuyor.</string>
 </resources>

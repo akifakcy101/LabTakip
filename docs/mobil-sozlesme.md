@@ -113,7 +113,7 @@
 - **Endpoint'ler:**
   - `GET /api/ekipmanlar` (ekipman seçimi dropdown/spinner için)
   - `POST /api/arizalar` (`ekipmanId`, `aciklama`, `oncelik`)
-- **UI Bileşenleri:** `spEkipman` (`AutoCompleteTextView` / `Spinner`), `rgOncelik` (`Dusuk`, `Orta`, `Kritik`), `etAciklama`, `btnGonder`.
+- **UI Bileşenleri:** `spEkipman` (`Spinner`), `rgOncelik` (`Dusuk`, `Orta`, `Kritik`), `etAciklama`, `btnGonder`.
 
 | Üye | Tür | Açıklama |
 |---|---|---|
@@ -144,7 +144,7 @@
 
 | Konu | Öneri | Durum |
 |---|---|---|
-| Paket adı | `com.labtakip.mobile` | Onay bekliyor |
-| `minSdk` / `targetSdk` | `26` / `35` | Onay bekliyor |
-| Ekipman Detay / Arıza Bildir açılışı | `EkipmanDetay` ayrı `Activity`, diğerleri `Fragment` | Onay bekliyor |
-| Model sınıfı isimleri (`EkipmanModel` vb.) | `model/` paketinde sade Java POJO'ları | Onay bekliyor |
+| Paket adı | `com.example.labtakip` | Uygulandı |
+| `minSdk` / `targetSdk` | `26` / `37` | Uygulandı |
+| Ekipman Detay / Arıza Bildir açılışı | `EkipmanDetay` ayrı `Activity`, diğerleri `Fragment` | Uygulandı |
+| Model sınıfı isimleri (`EkipmanModel` vb.) | `model/` paketinde sade Java POJO'ları | Uygulandı |
