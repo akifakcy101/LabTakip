@@ -1,3 +1,24 @@
 <resources>
     <string name="app_name">LabTakip</string>
+
+    <!-- Giris Ekrani -->
+    <string name="giris_baslik">LabTakip</string>
+    <string name="giris_alt_baslik">Laboratuvar Ekipman Takip Sistemi</string>
+    <string name="eposta_ipucu">E-posta</string>
+    <string name="parola_ipucu">Parola</string>
+    <string name="giris_yap">Giriş Yap</string>
+
+    <!-- Ana Cerceve & Sekmeler -->
+    <string name="nav_ekipmanlar">Ekipmanlar</string>
+    <string name="nav_rezervasyonlar">Rezervasyonlarım</string>
+    <string name="nav_ariza_bildir">Arıza Bildir</string>
+    <string name="nav_bildirimler">Bildirimler</string>
+    <string name="menu_cikis">Çıkış Yap</string>
+    <string name="cikis_onay_baslik">Çıkış Yap</string>
+    <string name="cikis_onay_mesaj">Oturumunuzu kapatmak istiyor musunuz?</string>
+    <string name="evet">Evet</string>
+    <string name="iptal">İptal</string>
+
+    <!-- Gecici Sekme Yer Tutuculari -->
+    <string name="sekme_hazirlaniyor">%1$s ekranı hazırlanıyor</string>
 </resources>

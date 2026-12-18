@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_ekipmanlar"
+        android:icon="@android:drawable/ic_menu_agenda"
+        android:title="@string/nav_ekipmanlar" />
+    <item
+        android:id="@+id/nav_rezervasyonlar"
+        android:icon="@android:drawable/ic_menu_my_calendar"
+        android:title="@string/nav_rezervasyonlar" />
+    <item
+        android:id="@+id/nav_ariza_bildir"
+        android:icon="@android:drawable/ic_dialog_alert"
+        android:title="@string/nav_ariza_bildir" />
+    <item
+        android:id="@+id/nav_bildirimler"
+        android:icon="@android:drawable/ic_popup_reminder"
+        android:title="@string/nav_bildirimler" />
+</menu>
