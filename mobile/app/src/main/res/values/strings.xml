@@ -21,4 +21,27 @@
 
     <!-- Gecici Sekme Yer Tutuculari -->
     <string name="sekme_hazirlaniyor">%1$s ekranı hazırlanıyor</string>
+
+    <!-- Ekipman Listesi -->
+    <string name="ekipman_ara_ipucu">Ekipman adı veya seri no ara</string>
+    <string name="durum_tumu">Tümü</string>
+    <string name="durum_kullanilabilir">Kullanılabilir</string>
+    <string name="durum_arizali">Arızalı</string>
+    <string name="durum_bakimda">Bakımda</string>
+    <string name="durum_kullanim_disi">Kullanım Dışı</string>
+    <string name="ekipman_liste_bos">Gösterilecek ekipman bulunamadı.</string>
+
+    <!-- Ekipman Detay ve Rezervasyon -->
+    <string name="ekipman_detay_baslik">Ekipman Detayı</string>
+    <string name="seri_no_etiket">Seri No: %1$s</string>
+    <string name="rezervasyon_yap_baslik">Rezervasyon Oluştur</string>
+    <string name="tarih_sec">Tarih Seç</string>
+    <string name="baslangic_saat_sec">Başlangıç Saati</string>
+    <string name="bitis_saat_sec">Bitiş Saati</string>
+    <string name="dolu_saatler_baslik">Seçili Gün Dolu Saatler</string>
+    <string name="dolu_saatler_bos">Bu gün için dolu saat bulunmuyor.</string>
+    <string name="rezervasyon_yap">Rezervasyon Yap</string>
+    <string name="ekipman_musait_degil">Bu ekipman şu anda kullanılabilir durumda değil, rezervasyon yapılamaz.</string>
+    <string name="saat_araligi_format">%1$s - %2$s</string>
+    <string name="saat_seciniz_hata">Lütfen başlangıç ve bitiş saatlerini seçin.</string>
 </resources>
